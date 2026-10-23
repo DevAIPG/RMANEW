@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace RMA.Domain.Entities
+namespace RMA.Domain.Entities.Internal
 {
     public class Approver
     {

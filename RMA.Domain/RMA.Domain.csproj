@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Folder Include="Entities\500\" />
     <Folder Include="Interfaces\" />
     <Folder Include="Exceptions\" />
   </ItemGroup>
