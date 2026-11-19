@@ -1,0 +1,347 @@
+﻿@using Rma.Application.DTOs
+@model RmaRequestDto
+@if (!string.IsNullOrEmpty(Model.Comments))
+{
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Comments</span>
+
+            <span class="btn btn-sm btn-outline-dark comments-toggle"
+                  type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#commentsCollapse"
+                  aria-expanded="true"
+                  aria-controls="commentsCollapse">
+
+                <i class="fa fa-chevron-up icon-expanded"></i>
+                <i class="fa fa-chevron-down icon-collapsed"></i>
+            </span>
+        </div>
+
+        <div class="collapse show" id="commentsCollapse">
+            <div class="card-body">
+                @Model.Comments
+            </div>
+        </div>
+    </div>
+}
+<div class="card mb-3">
+
+    <div class="card-header">
+        RMA Information
+    </div>
+    <div class="card-body">
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Status
+            </div>
+            <div class="col-md-4">
+                @Model.Status
+            </div>
+
+            <div class="col-md-2 font-weight-bold text-muted">
+                RMA #
+            </div>
+            <div class="col-md-4">
+                @Model.AssignedRmaNumber
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Created By
+            </div>
+            <div class="col-md-4">
+                @Model.CustomerServiceRep
+            </div>
+            <div class="col-md-2 font-weight-bold text-muted">
+                Created Date
+            </div>
+            <div class="col-md-4">
+                @Model.CreatedDate
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Build Location
+            </div>
+            <div class="col-md-4">
+                @Model.LocationName
+            </div>
+            <div class="col-md-2 font-weight-bold text-muted">
+                Total Value
+            </div>
+            <div class="col-md-4">
+                <span title="@Model.TotalValue.ToString("C4")">
+                    @Model.TotalValue.ToString("C2")
+                </span>
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Request Type
+            </div>
+            <div class="col-md-4">
+                @Model.RequestType
+            </div>
+            <div class="col-md-2 font-weight-bold text-muted">
+                Reason
+            </div>
+            <div class="col-md-4">
+                @Model.RequestReason
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Description
+            </div>
+            <div class="col-md-10">
+                @Model.ShortDescription
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Complaint
+            </div>
+            <div class="col-md-10">
+                @Model.DetailedCustomerComplaint
+            </div>
+        </div>
+    </div>
+</div>
+<div class="card mb-3">
+    <div class="card-header">
+        Customer Information
+    </div>
+    <div class="card-body">
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Name
+            </div>
+            <div class="col-md-4">
+                @Model.CustomerName
+            </div>
+            <div class="col-md-2 font-weight-bold text-muted">
+                PO #
+            </div>
+            <div class="col-md-4">
+                @Model.RelatedPONumber
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Contact
+            </div>
+            <div class="col-md-4">
+                @Model.ContactName
+            </div>
+            <div class="col-md-2 font-weight-bold text-muted">
+                Ship To
+            </div>
+            <div class="col-md-4">
+                @Model.ShippingLocation
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Phone
+            </div>
+            <div class="col-md-4">
+                @Model.PhoneNumber
+            </div>
+            <div class="col-md-2 font-weight-bold text-muted">
+                Fax
+            </div>
+            <div class="col-md-4">
+                @Model.FaxNumber
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Email
+            </div>
+            <div class="col-md-4">
+                @Model.Email
+            </div>
+            <div class="col-md-2 font-weight-bold text-muted">
+                Company Email
+            </div>
+            <div class="col-md-4">
+                @Model.SecondaryEmail
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3 rma-lines-card">
+    <div class="card-header">
+        RMA Lines
+    </div>
+    <div class="card-body p-0">
+        <div class="rma-lines-scroll">
+            <table id="rmaLinesTable"
+                   class="table table-sm table-striped table-hover align-middle mb-0">
+
+                <colgroup>
+                    <col style="width: 60px;" /> @* Invoice *@
+                    <col style="width: 40px;" />  @* Line *@
+                    <col style="width: 90px;" /> @* Part Number *@
+                    <col style="width: 35px;" />  @* Action *@
+                    <col style="width: 35px;" /> @* Build Location *@
+                    <col style="width: 55px;" /> @* Authorized Qty *@
+                    <col style="width: 70px;" /> @* Unit Price *@
+                    <col style="width: 70px;" /> @* Unit Cost *@
+                    <col style="width: 45px;" /> @* Return Code *@
+                    <col style="width: 30px;" /> @* CAR Generated *@
+                </colgroup>
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center">Invoice</th>
+                        <th class="text-center">Sequence</th>
+                        <th class="part-number-column">Part Number</th>
+                        <th class="text-center">Action</th>
+                        <th class="text-center">Location</th>
+                        <th class="text-center">Authorized Qty.</th>
+                        <th class="text-center">Unit Price</th>
+                        <th class="text-center">Unit Cost</th>
+                        <th class="text-center">Return Code</th>
+                        <th class="text-center">CAR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Lines?.Any() == true)
+                    {
+                        foreach (var rmaLine in Model.Lines)
+                        {
+                            <tr>
+                                @if (rmaLine.Invoice == "0")
+                                {
+                                    <td class="text-center" colspan="2">
+                                        No Invoice
+                                    </td>
+                                }
+                                else
+                                {
+                                    <td class="text-center">
+                                        @rmaLine.Invoice
+                                    </td>
+
+                                    <td class="text-center">
+                                        @rmaLine.InvoiceLineSequence
+                                    </td>
+                                }
+
+                                <td class="part-number-column fw-semibold"
+                                    title="@rmaLine.PartNumber">
+                                    @rmaLine.PartNumber
+                                </td>
+
+                                <td class="text-center">@rmaLine.Action</td>
+                                <td class="text-center">@rmaLine.BuiltLocation</td>
+
+                                <td class="text-right">
+                                    @rmaLine.AuthorizedReturnQuantity.ToString("N0")
+                                </td>
+
+                                <td class="text-right" title="@rmaLine.UnitPrice.ToString("C4")">
+                                    @rmaLine.UnitPrice.ToString("C2")
+                                </td>
+
+                                <td class="text-right" title="@rmaLine.UnitCost.ToString("C4")">
+                                    @rmaLine.UnitCost.ToString("C2")
+                                </td>
+
+                                <td class="text-center">@rmaLine.ReturnCode</td>
+
+                                <td class="text-center">
+                                    @if (rmaLine.WasCarGenerated)
+                                    {
+                                        <span class="badge badge-success p-2"
+                                              title="CAR Generated"
+                                              aria-label="CAR Generated">
+                                            <i class="fas fa-clipboard-check"></i>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-secondary p-2"
+                                              title="CAR Not Generated"
+                                              aria-label="CAR Not Generated">
+                                            <i class="fas fa-clipboard-check"></i>
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="10" class="py-4 text-center text-muted">
+                                No RMA lines were found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<div class="card">
+    <div class="card-header">
+        Attachments
+    </div>
+    <div class="list-group list-group-flush">
+        @if (Model.Attachments.Any())
+        {
+            @foreach (var attachment in Model.Attachments)
+            {
+                <button class="list-group-item list-group-item-action d-flex justify-content-between align-items-center attachment-item"
+                        data-file-id="@attachment.Id"
+                        data-file-name="@attachment.FileName">
+
+                    <span>
+                        <i class="@GetAttachmentIcon(attachment.FileName ?? "") mr-2"></i>
+                        @attachment.FileName
+                    </span>
+
+                    <i class="fas fa-external-link-alt text-primary"></i>
+                </button>
+            }
+        }
+        else
+        {
+            <span class="list-group-item list-group-item-action py-4 text-center text-muted">
+                No files attached to this request.
+            </span>
+        }
+    </div>
+</div>
+
+@functions {
+    public string GetAttachmentIcon(string fileName)
+    {
+        var extension = System.IO.Path.GetExtension(fileName)?.ToLowerInvariant();
+
+        return extension switch
+        {
+            ".pdf" => "fas fa-file-pdf text-danger",
+
+            ".doc" or ".docx" => "fas fa-file-word text-primary",
+
+            ".xls" or ".xlsx" => "fas fa-file-excel text-success",
+
+            ".ppt" or ".pptx" => "fas fa-file-powerpoint text-warning",
+
+            ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".tif" or ".tiff" =>
+                "fas fa-file-image text-info",
+
+            ".zip" or ".rar" or ".7z" =>
+                "fas fa-file-archive text-secondary",
+
+            ".txt" =>
+                "fas fa-file-alt text-muted",
+
+            _ => "fas fa-file text-secondary"
+        };
+    }
+}

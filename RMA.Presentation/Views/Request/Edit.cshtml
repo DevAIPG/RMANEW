@@ -1,0 +1,131 @@
+﻿@using RMA.Presentation.ViewModels
+@model RmaRequestViewModel
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h5 class="h5 mb-0 text-gray-800">RMA Request #@Model.RequestNumber</h5>
+
+    @* <a href="#" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm"><i class="fas fa-download fa-sm text-white-50"></i> Generate Report</a> *@
+</div>
+<div class="card mb-3">
+
+    <div class="card-header">
+        RMA Information
+    </div>
+    <div class="card-body">
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Status
+            </div>
+            <div class="col-md-4">
+                @Model.Status
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Build Location
+            </div>
+            <div class="col-md-4">
+                @* @Model.selected *@
+            </div>
+            <div class="col-md-2 font-weight-bold text-muted">
+                Total Value
+            </div>
+            <div class="col-md-4">
+
+
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Request Type
+            </div>
+            <div class="col-md-4">
+                @* @Model.RequestType *@
+            </div>
+            <div class="col-md-2 font-weight-bold text-muted">
+                Reason
+            </div>
+            <div class="col-md-4">
+                @Model.RequestReason
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Description
+            </div>
+            <div class="col-md-10">
+                @Model.ShortDescription
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Complaint
+            </div>
+            <div class="col-md-10">
+                @Model.DetailedCustomerComplaint
+            </div>
+        </div>
+    </div>
+</div>
+<div class="card mb-3">
+    <div class="card-header">
+        Customer Information
+    </div>
+    <div class="card-body">
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Name
+            </div>
+            <div class="col-md-4">
+                @Model.CustomerName
+            </div>
+            <div class="col-md-2 font-weight-bold text-muted">
+                PO #
+            </div>
+            <div class="col-md-4">
+                @Model.RelatedPONumber
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Contact
+            </div>
+            <div class="col-md-4">
+                @Model.ContactName
+            </div>
+            <div class="col-md-2 font-weight-bold text-muted">
+                Ship To
+            </div>
+            <div class="col-md-4">
+                @Model.ShippingLocation
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Phone
+            </div>
+            <div class="col-md-4">
+                @Model.PhoneNumber
+            </div>
+            <div class="col-md-2 font-weight-bold text-muted">
+                Fax
+            </div>
+            <div class="col-md-4">
+                @Model.FaxNumber
+            </div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-2 font-weight-bold text-muted">
+                Email
+            </div>
+            <div class="col-md-4">
+                @Model.Email
+            </div>
+            <div class="col-md-2 font-weight-bold text-muted">
+                Company Email
+            </div>
+            <div class="col-md-4">
+                @Model.SecondaryEmail
+            </div>
+        </div>
+    </div>
+</div>

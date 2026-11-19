@@ -1,5 +1,91 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
-@{
+﻿@using RMA.Presentation.Helpers
+@using RMA.Presentation.ViewModels
+
+@model ActiveRmaRequestViewModel
+@section Head {
+    <link href="~/css/pages/request/request-index.css" rel="stylesheet" />
+}
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h5 class="h5 mb-0 text-gray-800">Generated RMA Requests</h5>
+    <button class="btn btn-sm btn-primary shadow-sm">
+        <i class="fas fa-redo fa-sm text-white-50 fa-flip-horizontal"></i> New RMA Request
+    </button>
+
+    @* <a href="#" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm"><i class="fas fa-download fa-sm text-white-50"></i> Generate New RMA Request</a> *@
+</div>
+<div class="card">
+    <div class="card-body">
+        <table id="requestsTable" class="table table-striped table-sm">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>Request #</th>
+                    <th>RMA #</th>
+                    <th>Requester</th>
+                    <th>Request Date</th>
+                    <th>Status</th>
+                    <th>Customer</th>
+                    <th>Type</th>
+                    <th>Part Number(s)</th>
+                    <th>Quantity</th>
+                    <th>Reported Issue</th>
+                    <th>Total Value</th>
+                    <th>Build Location</th>
+                    <th>Approver</th>
+                </tr>
+            </thead>
+        </table>
+    </div>
+</div>
+
+@section Modals {
+    <!-- RMA Part Numbers Modal-->
+    <div class="modal fade" id="partNumbersModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Part Numbers in RMA Request</h5>
+                    <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Part Number</th>
+                                <th class="text-end">Qty</th>
+                            </tr>
+                        </thead>
+                    </table>
+
+                    <div class="part-numbers-scroll">
+                        <table id="partNumbersTable" class="table table-sm table-striped mb-0">
+                            <tbody id="partNumbersTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- RMA Overview Modal-->
+    <div class="modal fade" id="viewRmaRequestModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"></h5>
+                    <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                </div>
+            </div>
+        </div>
+    </div>
+}
+@section Scripts {
+    <script src="https://cdn.datatables.net/fixedcolumns/4.3.0/js/dataTables.fixedColumns.min.js"></script>
+    <script src="~/js/pages/request/request-index.js"></script>
 }

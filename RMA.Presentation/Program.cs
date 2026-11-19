@@ -1,9 +1,15 @@
 using Microsoft.AspNetCore.Authentication.Negotiate;
+using Rma.Application.Models;
+using RMA.Infrastructure;
+using RMA.Presentation.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.Configure<CustomerServiceSettings>(builder.Configuration.GetSection("CustomerServiceSettings"));
 
 builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme)
    .AddNegotiate();

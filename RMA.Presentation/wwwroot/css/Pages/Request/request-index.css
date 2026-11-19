@@ -1,0 +1,153 @@
+﻿#requestsTable {
+    table-layout: fixed;
+}
+table.dataTable tbody td.dtfc-fixed-start,
+table.dataTable thead th.dtfc-fixed-start {
+    background-color: #fff !important;
+}
+
+.dtfc-fixed-start {
+    z-index: 3 !important;
+    box-shadow: 2px 0 4px rgba(0,0,0,.15);
+}
+table.dataTable.table-striped tbody tr:nth-of-type(odd) td.dtfc-fixed-start {
+    background-color: #f8f9fc !important;
+}
+.dt-truncate {
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.part-number-link {
+    color: #4e73df !important;
+    cursor: pointer;
+}
+
+    .part-number-link:hover {
+        color: #224abe !important;
+        text-decoration: underline;
+    }
+
+.action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0 !important;
+    font-size: 10px;
+    line-height: 1;
+    gap: 4px;
+}
+.comments-toggle .icon-collapsed {
+    display: none;
+}
+
+.comments-toggle .icon-expanded {
+    display: inline-block;
+}
+
+.comments-toggle[aria-expanded="false"] .icon-collapsed {
+    display: inline-block;
+}
+
+.comments-toggle[aria-expanded="false"] .icon-expanded {
+    display: none;
+}
+.part-numbers-scroll {
+    max-height: 400px;
+    overflow-y: auto;
+}
+#partNumbersTable th:last-child,
+#partNumbersTable td:last-child {
+    text-align: right;
+    padding-right: 1.5rem;
+}
+.detail-row {
+    display: flex;
+    flex-direction: column;
+}
+
+.detail-label {
+    font-size: 0.8rem;
+    color: #6c757d;
+    font-weight: 600;
+}
+
+.detail-value {
+    font-size: 0.95rem;
+}
+
+
+/* Only this element scrolls horizontally. */
+.rma-lines-scroll {
+    display: block;
+    position: relative;
+    width: 0;
+    min-width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: visible;
+    overscroll-behavior-x: contain;
+}
+
+#rmaLinesTable {
+/*    width: 1000px !important;
+    min-width: 1000px !important;
+    max-width: 1000px !important;*/
+    table-layout: fixed !important;
+    margin-bottom: 0 !important;
+    font-size: 0.85rem;
+}
+
+    #rmaLinesTable th,
+    #rmaLinesTable td {
+        box-sizing: border-box;
+        padding: 0.35rem 0.5rem;
+        line-height: 1.2;
+        vertical-align: middle;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    #rmaLinesTable thead th {
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    /* Numeric alignment */
+    #rmaLinesTable th:nth-child(6),
+    #rmaLinesTable td:nth-child(6),
+    #rmaLinesTable th:nth-child(7),
+    #rmaLinesTable td:nth-child(7),
+    #rmaLinesTable th:nth-child(8),
+    #rmaLinesTable td:nth-child(8) {
+        text-align: right;
+    }
+
+    /* Keep Part Number visible while Invoice and Line scroll away. */
+    #rmaLinesTable th:nth-child(3),
+    #rmaLinesTable td:nth-child(3) {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        border-right: 1px solid #dee2e6;
+        box-shadow: 5px 0 7px -6px rgba(0, 0, 0, 0.65);
+    }
+
+    #rmaLinesTable thead th:nth-child(3) {
+        z-index: 3;
+        background-color: #f8f9fa;
+    }
+
+    #rmaLinesTable tbody tr:nth-child(odd) td:nth-child(3) {
+        background-color: #f2f2f2;
+    }
+
+    #rmaLinesTable tbody tr:nth-child(even) td:nth-child(3) {
+        background-color: #fff;
+    }

@@ -4,13 +4,14 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace RMA.Domain.Entities.M10
+namespace Rma.Application.DTOs
 {
-    public class Attachment
+    public class RmaAttachmentDto
     {
         public int Id { get; set; }
-        public int RequestId { get; set; }
+
         public string? FileName { get; set; }
-        public Request? Request { get; set; }
+
+        public string? RmaRequestId { get; set; }
     }
 }

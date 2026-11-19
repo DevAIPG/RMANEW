@@ -16,4 +16,8 @@
     <Folder Include="Areas\Client\Views\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\RMA.Infrastructure\RMA.Infrastructure.csproj" />
+  </ItemGroup>
+
 </Project>

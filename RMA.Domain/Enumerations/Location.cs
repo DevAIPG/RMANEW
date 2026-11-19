@@ -9,7 +9,6 @@ namespace RMA.Domain.Enumerations
     public enum Location
     {
         Endicott,
-        Global,
         Nogales,
         Mesa
     }

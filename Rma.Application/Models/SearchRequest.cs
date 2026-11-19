@@ -4,9 +4,10 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace RMA.Infrastructure.Persistence
+namespace Rma.Application.Models
 {
-    internal class AppDbContext
+    public class SearchRequest
     {
+        public string? Value { get; set; }
     }
 }

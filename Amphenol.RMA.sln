@@ -15,8 +15,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Amphenol.RMA.ApprovalTests"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "1 - Domain", "1 - Domain", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2 - Application", "2 - Application", "{984E00C6-DDB0-433E-9219-94D756DDCF86}"
-EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "3 - Infrastructure", "3 - Infrastructure", "{8FD4EA1E-1B24-4135-81DB-B2F51246B735}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "4 - Presentation", "4 - Presentation", "{0DE072A3-6D34-4195-A94C-9B8B3F1C63FA}"
@@ -28,6 +26,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RMA.Infrastructure", "RMA.Infrastructure\RMA.Infrastructure.csproj", "{7C264996-DC0D-4EA5-9911-829A6A7E2925}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RMA.Domain", "RMA.Domain\RMA.Domain.csproj", "{2C6DCA1E-1471-44A1-A2CB-84844CF02EA9}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2 - Application", "2 - Application", "{43BDDEB7-4C4D-44D9-87BA-17913B34CE5B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Rma.Application", "Rma.Application\Rma.Application.csproj", "{B383EA6F-6841-45C6-8C28-50FF97E306F0}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -67,6 +69,10 @@ Global
 		{2C6DCA1E-1471-44A1-A2CB-84844CF02EA9}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2C6DCA1E-1471-44A1-A2CB-84844CF02EA9}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2C6DCA1E-1471-44A1-A2CB-84844CF02EA9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B383EA6F-6841-45C6-8C28-50FF97E306F0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B383EA6F-6841-45C6-8C28-50FF97E306F0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B383EA6F-6841-45C6-8C28-50FF97E306F0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B383EA6F-6841-45C6-8C28-50FF97E306F0}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -75,6 +81,7 @@ Global
 		{511811DF-660B-49D4-9D32-E27B8BA8E6A5} = {0DE072A3-6D34-4195-A94C-9B8B3F1C63FA}
 		{7C264996-DC0D-4EA5-9911-829A6A7E2925} = {8FD4EA1E-1B24-4135-81DB-B2F51246B735}
 		{2C6DCA1E-1471-44A1-A2CB-84844CF02EA9} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{B383EA6F-6841-45C6-8C28-50FF97E306F0} = {43BDDEB7-4C4D-44D9-87BA-17913B34CE5B}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {957D48F7-56E1-4B4D-8A82-A9DE8F4D3FC8}
