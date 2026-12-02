@@ -18,6 +18,17 @@ namespace RMA.Infrastructure.Repositories.Macola10
 {
     internal class RmaRequestRepository(Macola10DbContext m10Db, MacolaDbContext macolaDb, IEmployeeService employeeService, IRmaRequestRules rules) : IRmaRequestRepository
     {
+        public async Task<string> CreateAsync(RmaRequest request)
+        {
+            m10Db.RmaRequests.Add(request);
+            await m10Db.SaveChangesAsync();
+
+            request.RequestNumber = request.Id.ToString();
+            await m10Db.SaveChangesAsync();
+
+            return request.RequestNumber!;
+        }
+
         public async Task<DataTableResponse<RmaRequestOverviewDto>> GeAllAsync(int start, int length, string? search)
         {
             var currentEmployee = await employeeService.GetCurrentEmployeeAsync();

@@ -39,6 +39,16 @@
 </div>
 
 @section Modals {
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="modal fade" id="requestSavedModal" tabindex="-1" aria-labelledby="requestSavedModalTitle" aria-hidden="true">
+            <div class="modal-dialog"><div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="requestSavedModalTitle">Request saved</h5><button type="button" class="close" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+                <div class="modal-body">@successMessage</div>
+                <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button></div>
+            </div></div>
+        </div>
+    }
     <!-- RMA Part Numbers Modal-->
     <div class="modal fade" id="partNumbersModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-scrollable">
@@ -88,4 +98,10 @@
 @section Scripts {
     <script src="https://cdn.datatables.net/fixedcolumns/4.3.0/js/dataTables.fixedColumns.min.js"></script>
     <script src="~/js/pages/request/request-index.js"></script>
+    @if (TempData["SuccessMessage"] is not null)
+    {
+        <script>
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('requestSavedModal')).show();
+        </script>
+    }
 }

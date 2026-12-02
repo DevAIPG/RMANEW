@@ -36,7 +36,11 @@ namespace RMA.Presentation.ViewModels
         public List<RmaLineViewModel> Lines { get; set; } = [];
         public decimal TotalValue => Lines.Sum(x => x.UnitPrice * x.AuthorizedReturnQuantity);
         public List<RmaAttachmentDto> Attachments { get; set; } = [];
-        public RmaRequestViewModel(RmaViewModelType viewModelType = RmaViewModelType.New)
+        public RmaRequestViewModel() : this(RmaViewModelType.New)
+        {
+        }
+
+        public RmaRequestViewModel(RmaViewModelType viewModelType)
         {
             ViewModelType = viewModelType;
             RmaRequestLookupHelper.PopulateLookupData(this);

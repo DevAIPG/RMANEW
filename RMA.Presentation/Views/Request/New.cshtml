@@ -4,9 +4,8 @@
 
 @model RmaRequestViewModel
 
-<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
 <form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
 
     <!-- HEADER -->
 
@@ -151,6 +150,7 @@
                                             </button>
                                         </div>
                                     </div>
+                                    <span asp-validation-for="CustomerNumber" class="text-danger"></span>
                                 </div>
                             </div>
 
@@ -199,6 +199,7 @@
                                         </div>
 
                                     </div>
+                                    <span asp-validation-for="ShippingLocation" class="text-danger"></span>
                                 </div>
                             </div>
 
@@ -217,6 +218,7 @@
 
                                 <div class="col-sm-8">
                                     <input asp-for="ContactName" class="form-control" />
+                                    <span asp-validation-for="ContactName" class="text-danger"></span>
                                 </div>
                             </div>
 
@@ -229,6 +231,7 @@
 
                                 <div class="col-sm-8">
                                     <input asp-for="PhoneNumber" class="form-control" />
+                                    <span asp-validation-for="PhoneNumber" class="text-danger"></span>
                                 </div>
                             </div>
 
@@ -241,6 +244,7 @@
 
                                 <div class="col-sm-8">
                                     <input asp-for="Email" class="form-control" />
+                                    <span asp-validation-for="Email" class="text-danger"></span>
                                 </div>
                             </div>
 
@@ -487,6 +491,7 @@
             <button type="submit"
                     name="submitAction"
                     value="submit"
+                    data-submit-request="true"
                     class="btn btn-primary">
                 Submit RMA
             </button>
@@ -497,6 +502,20 @@
 
 </form>
 @section Modals {
+    <div class="modal fade" id="validationModal" tabindex="-1" aria-labelledby="validationModalTitle" aria-hidden="true">
+        <div class="modal-dialog"><div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="validationModalTitle">Please review your request</h5><button type="button" class="close" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <div class="modal-body"><ul id="validationModalErrors" class="mb-0"></ul></div>
+            <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Review fields</button></div>
+        </div></div>
+    </div>
+    <div class="modal fade" id="feedbackModal" tabindex="-1" aria-labelledby="feedbackModalTitle" aria-hidden="true">
+        <div class="modal-dialog"><div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="feedbackModalTitle">Notice</h5><button type="button" class="close" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <div class="modal-body" id="feedbackModalMessage"></div>
+            <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button></div>
+        </div></div>
+    </div>
     <!-- Customer Modal-->
     <div class="modal fade" id="customerModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -550,5 +569,17 @@
 @section Scripts {
     <script src="~/js/Pages/Request/request-new.js" asp-append-version="true"></script>
     <script src="~/js/Pages/Request/request-modals.js" asp-append-version="true"></script>
+    @if (ViewData["ValidationErrors"] is string[] errors && errors.Length > 0)
+    {
+        <script>
+            window.rmaValidationErrors = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(errors));
+        </script>
+    }
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <script>
+            window.rmaFeedbackMessage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(successMessage));
+        </script>
+    }
 
 }

@@ -91,7 +91,7 @@ $('#CustomerNumber').on('change', function () {
 
             if (!customer) {
 
-                alert('Customer not found.');
+                showRmaFeedback('Customer not found.', 'Customer lookup');
 
                 $('#CustomerName').val('');
                 clearShippingAddressFields();
@@ -105,7 +105,7 @@ $('#CustomerNumber').on('change', function () {
         },
         error: function (xhr, status, error) {
 
-            alert('Unable to retrieve customer information.');
+            showRmaFeedback('Unable to retrieve customer information.', 'Customer lookup');
         }
     });
 });
@@ -115,7 +115,7 @@ $(".btn-search-shipto").on("click", function () {
     const customerNumber = ($('#CustomerNumber').val() || '').trim();
 
     if (!customerNumber) {
-        alert('Please select a customer first.');
+        showRmaFeedback('Please select a customer first.', 'Ship to lookup');
         return;
     }
 

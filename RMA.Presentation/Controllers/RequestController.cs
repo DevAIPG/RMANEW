@@ -8,6 +8,8 @@ using RMA.Domain.Entities.M10;
 using RMA.Domain.Enumerations;
 using RMA.Presentation.Helpers;
 using RMA.Presentation.ViewModels;
+using RMA.Domain.Constants;
+using System.Net.Mail;
 using System.Threading.Tasks;
 
 namespace RMA.Presentation.Controllers
@@ -110,6 +112,102 @@ namespace RMA.Presentation.Controllers
             RmaRequestViewModel viewModel = new(RmaViewModelType.New);
 
             return View(viewModel);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(RmaRequestViewModel model, string submitAction)
+        {
+            var isSubmit = string.Equals(submitAction, "submit", StringComparison.OrdinalIgnoreCase);
+            if (submitAction is not ("save" or "submit"))
+            {
+                ModelState.AddModelError(string.Empty, "Choose Save Draft or Submit RMA.");
+            }
+
+            if (string.IsNullOrWhiteSpace(model.SelectedLocation))
+                ModelState.AddModelError(nameof(model.SelectedLocation), "Build location is required.");
+            else if (!model.Locations.Any(x => x.Id == model.SelectedLocation))
+                ModelState.AddModelError(nameof(model.SelectedLocation), "Select a valid build location.");
+
+            if (isSubmit)
+            {
+                Require(model.CustomerNumber, nameof(model.CustomerNumber), "Customer number is required.");
+                Require(model.ShippingLocation, nameof(model.ShippingLocation), "Ship to location is required.");
+                Require(model.ContactName, nameof(model.ContactName), "Contact name is required.");
+                Require(model.PhoneNumber, nameof(model.PhoneNumber), "Phone number is required.");
+                Require(model.Email, nameof(model.Email), "A valid email address is required.");
+                Require(model.SelectedRequestType, nameof(model.SelectedRequestType), "Request type is required.");
+                Require(model.SelectedReason, nameof(model.SelectedReason), "Reason is required.");
+                Require(model.DetailedCustomerComplaint, nameof(model.DetailedCustomerComplaint), "Customer complaint is required.");
+
+                if (!string.IsNullOrWhiteSpace(model.SelectedRequestType) && !model.RequestTypes.Any(x => x.Description == model.SelectedRequestType))
+                    ModelState.AddModelError(nameof(model.SelectedRequestType), "Select a valid request type.");
+                if (!string.IsNullOrWhiteSpace(model.SelectedReason) && !model.Reasons.Any(x => x.Description == model.SelectedReason))
+                    ModelState.AddModelError(nameof(model.SelectedReason), "Select a valid reason.");
+
+                if (!string.IsNullOrWhiteSpace(model.Email) && !MailAddress.TryCreate(model.Email, out _))
+                    ModelState.AddModelError(nameof(model.Email), "Enter a valid email address.");
+            }
+
+            var employee = await employeeService.GetCurrentEmployeeAsync();
+            if (employee is null)
+                return Forbid();
+
+            if (!ModelState.IsValid)
+            {
+                RmaRequestLookupHelper.PopulateLookupData(model);
+                ViewData["ValidationErrors"] = ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToArray();
+                return View("New", model);
+            }
+
+            var request = new RmaRequest
+            {
+                RequestDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                RequestStatus = RmaStatus.Pending,
+                SubmitStatus = isSubmit ? RmaStatus.Submitted : RmaStatus.NotSubmitted,
+                CustomerServiceRepId = employee.EmployeeId,
+                CustomerServiceRepName = employee.FullName,
+                BuiltLocation = model.SelectedLocation,
+                RequestType = model.SelectedRequestType,
+                RequestReason = model.SelectedReason,
+                Description = model.ShortDescription,
+                Complaint = model.DetailedCustomerComplaint,
+                PurchaseOrder = model.RelatedPONumber,
+                CustomerId = model.CustomerNumber,
+                ContactName = model.ContactName,
+                ShipTo = model.ShippingLocation,
+                PhoneNumber = model.PhoneNumber,
+                FaxNumber = model.FaxNumber,
+                ContactEmail = model.Email,
+                CompanyEmail = model.SecondaryEmail,
+                TotalValue = (double)model.TotalValue,
+                RequestLines = (model.Lines ?? []).Select((line, index) => new RmaRequestLine
+                {
+                    RequestLineSequence = index + 1,
+                    InvoiceNumber = line.SelectedInvoice,
+                    InvoiceLineSequence = (short)line.SelectedInvoiceLineSequence,
+                    PartNumber = line.SelectedPartNumber,
+                    Location = line.SelectedBuiltLocation,
+                    Quantity = line.AuthorizedReturnQuantity,
+                    UnitCost = line.UnitCost,
+                    UnitPrice = line.UnitPrice,
+                    Action = line.SelectedAction,
+                    ReturnCode = line.SelectedReturnCode,
+                    GenerateCar = line.GenerateCar
+                }).ToList()
+            };
+
+            var requestNumber = await rmaRequestRepository.CreateAsync(request);
+            TempData["SuccessMessage"] = isSubmit
+                ? $"RMA request {requestNumber} was submitted."
+                : $"RMA request {requestNumber} was saved as a draft.";
+            return RedirectToAction(nameof(Index));
+
+            void Require(string? value, string key, string message)
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                    ModelState.AddModelError(key, message);
+            }
         }
         
     }
