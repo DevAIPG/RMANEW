@@ -14,7 +14,7 @@ namespace RMA.Infrastructure.Persistence.Macola.Configurations
             builder.Property(x => x.SourceCurrency).HasColumnName("source_currency").HasMaxLength(3);
             builder.Property(x => x.TargetCurrency).HasColumnName("target_currency").HasMaxLength(3);
             builder.Property(x => x.Date).HasColumnName("date_l");
-            builder.Property(x => x.ExchangeRate).HasColumnName("rate_exchange");
+            builder.Property(x => x.Rate).HasColumnName("rate_exchange");
         }
     }
 }

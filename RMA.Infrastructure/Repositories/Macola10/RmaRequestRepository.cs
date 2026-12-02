@@ -82,7 +82,7 @@ namespace RMA.Infrastructure.Repositories.Macola10
             foreach (var existingLine in retainedLines)
             {
                 var changedLine = changedLines.Single(x => x.Id == existingLine.Id);
-                existingLine.Quantity = changedLine.AuthorizedReturnQuantity;
+                existingLine.Quantity = changedLine.Quantity;
             }
 
             request.RequestLines = retainedLines;

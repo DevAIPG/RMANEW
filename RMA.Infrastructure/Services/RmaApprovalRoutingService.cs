@@ -75,10 +75,10 @@ namespace RMA.Infrastructure.Services
                 .OrderByDescending(x => x.Date)
                 .FirstOrDefaultAsync();
 
-            if (latestRate is null || latestRate.ExchangeRate == 0)
+            if (latestRate is null || latestRate.Rate == 0)
                 throw new InvalidOperationException("A valid USD exchange rate could not be found.");
 
-            return request.TotalValue / latestRate.ExchangeRate;
+            return request.TotalValue / latestRate.Rate;
         }
 
         private static RmaRoleType? GetNormalApprovalRole(RmaRequest request, double approvalValue)

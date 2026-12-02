@@ -6,6 +6,6 @@ namespace RMA.Domain.Entities.Macola
         public string? SourceCurrency { get; set; }
         public string? TargetCurrency { get; set; }
         public DateTime? Date { get; set; }
-        public double ExchangeRate { get; set; }
+        public double Rate { get; set; }
     }
 }
