@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Rma.Application.DTOs;
 using Rma.Application.Interfaces;
 using Rma.Application.Models;
+using RMA.Domain.Constants;
 using RMA.Domain.Entities.M10;
 using RMA.Domain.Entities.Macola;
 using RMA.Infrastructure.Persistence.Macola;
@@ -42,6 +43,11 @@ namespace RMA.Infrastructure.Repositories.Macola10
             IQueryable<RmaRequest> query = m10Db.RmaRequests
                 .AsNoTracking()
                 .Include(x => x.RequestLines);
+
+            query = query.Where(x =>
+                x.SubmitStatus != RmaStatus.NotSubmitted ||
+                x.RequestStatus != RmaStatus.Pending ||
+                x.CustomerServiceRepId == currentEmployee.EmployeeId);
 
             var totalRecords = await query.CountAsync();
 
