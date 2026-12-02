@@ -162,7 +162,7 @@ namespace RMA.Presentation.Controllers
 
             var request = new RmaRequest
             {
-                RequestDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                RequestDate = DateTime.Now.ToString("MM/dd/yyyy"),
                 RequestStatus = RmaStatus.Pending,
                 SubmitStatus = isSubmit ? RmaStatus.Submitted : RmaStatus.NotSubmitted,
                 CustomerServiceRepId = employee.EmployeeId,
