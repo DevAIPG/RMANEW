@@ -10,6 +10,8 @@ namespace Rma.Application.DTOs
     public class RmaRequestDto
     {
         public int Id { get; set; }
+        public int CustomerServiceRepId { get; set; }
+        public bool CanEdit { get; set; }
         public string RequestNumber { get; set; }
         public RmaDisplayStatus Status { get; set; }
         public string? AssignedRmaNumber { get; set; }
@@ -24,6 +26,7 @@ namespace Rma.Application.DTOs
         public string? Comments { get; set; }
 
         public string? CustomerName { get; set; }
+        public string? CustomerNumber { get; set; }
         public string? RelatedPONumber { get; set; }
         public string? ContactName { get; set; }
         public string? ShippingLocation { get; set; }

@@ -12,6 +12,7 @@ namespace Rma.Application.Interfaces
     public interface IRmaRequestRepository
     {
         Task<string> CreateAsync(RmaRequest request);
+        Task UpdateAsync(string requestNumber, RmaRequest changes);
         Task<RmaAttachmentDto?> GetAttachmentAsync(int attachmentId);
         Task<RmaRequestDto?> GetDetailsAsync(string requestNumber);
         public Task<DataTableResponse<RmaRequestOverviewDto>> GeAllAsync(int start, int length, string? search);
