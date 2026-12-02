@@ -294,7 +294,7 @@ function renderPartNumber(data, type, row) {
         return parts[0];
 
     return `
-        <span class="part-number-link" data-lines='${JSON.stringify(row.lines)}'>
+        <span class="custom-link" data-lines='${JSON.stringify(row.lines)}'>
             ${row.lines[0].partNumber}
             <span class="badge rounded-pill bg-primary text-white ms-2">
                 +${row.lines.length - 1}
@@ -318,7 +318,7 @@ $(document).on('click', '.view-request', function (e) {
         modal.show();
     });
 });
-$(document).on('click', '.part-number-link', function (e) {
+$(document).on('click', '.custom-link', function (e) {
     e.preventDefault();
 
     const lines = $(this).data('lines');

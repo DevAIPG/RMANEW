@@ -5,6 +5,8 @@ using Rma.Application.DTOs;
 using Rma.Application.Interfaces;
 using Rma.Application.Models;
 using RMA.Domain.Entities.M10;
+using RMA.Domain.Enumerations;
+using RMA.Presentation.Helpers;
 using RMA.Presentation.ViewModels;
 using System.Threading.Tasks;
 
@@ -70,7 +72,6 @@ namespace RMA.Presentation.Controllers
         }
         public async Task<IActionResult> Edit(string requestNumber)
         {
-            RmaRequestViewModel viewModel;
             if (!string.IsNullOrWhiteSpace(requestNumber))
             {
                 RmaRequestDto? existingRequest = await rmaRequestRepository.GetDetailsAsync(requestNumber);
@@ -78,32 +79,38 @@ namespace RMA.Presentation.Controllers
                 {
                     Employee? currentCustomerSeriveRep = await employeeService.GetCurrentEmployeeAsync();
 
-                    viewModel = new RmaRequestViewModel
-                    {
-                        Comments = existingRequest.Comments,
-                        ContactName = existingRequest.ContactName,
-                        CreationDate = DateTime.UtcNow,
-                        CustomerName = existingRequest.CustomerName,
-                        CustomerServiceRepId = currentCustomerSeriveRep.Id,
-                        DetailedCustomerComplaint = existingRequest.DetailedCustomerComplaint,
-                        Email = existingRequest.Email,
-                        FaxNumber = existingRequest.FaxNumber,
-                        PhoneNumber = existingRequest.PhoneNumber,
-                        RelatedPONumber = existingRequest.RelatedPONumber,
-                        RequestNumber= existingRequest.RequestNumber,
-                        RequestReason= existingRequest.RequestReason,
-                        SecondaryEmail= existingRequest.SecondaryEmail,
-                        SelectedLocation = existingRequest.LocationName,
-                        ShippingLocation = existingRequest.ShippingLocation,
-                        ShortDescription = existingRequest.ShortDescription,
-                        Status = existingRequest.Status
-                    };
+                    RmaRequestViewModel viewModel = new RmaRequestViewModel(RmaViewModelType.Edit);
+
+                    viewModel.Comments = existingRequest.Comments;
+                    viewModel.ContactName = existingRequest.ContactName;
+                    viewModel.CreationDate = DateTime.UtcNow;
+                    viewModel.CustomerName = existingRequest.CustomerName;
+                    viewModel.CustomerServiceRepId = currentCustomerSeriveRep.Id;
+                    viewModel.DetailedCustomerComplaint = existingRequest.DetailedCustomerComplaint;
+                    viewModel.Email = existingRequest.Email;
+                    viewModel.FaxNumber = existingRequest.FaxNumber;
+                    viewModel.PhoneNumber = existingRequest.PhoneNumber;
+                    viewModel.RelatedPONumber = existingRequest.RelatedPONumber;
+                    viewModel.RequestNumber = existingRequest.RequestNumber;
+                    viewModel.SelectedReason = existingRequest.RequestReason;
+                    viewModel.SecondaryEmail = existingRequest.SecondaryEmail;
+                    viewModel.SelectedLocation = existingRequest.LocationName;
+                    viewModel.ShippingLocation = existingRequest.ShippingLocation;
+                    viewModel.ShortDescription = existingRequest.ShortDescription;
+                    viewModel.Status = existingRequest.Status;
 
                     return View(viewModel);
                 }
             }
 
-            return View(new RmaRequestViewModel());
+            return View(new RmaRequestViewModel(RmaViewModelType.Edit));
         }
+        public IActionResult New()
+        {
+            RmaRequestViewModel viewModel = new(RmaViewModelType.New);
+
+            return View(viewModel);
+        }
+        
     }
 }

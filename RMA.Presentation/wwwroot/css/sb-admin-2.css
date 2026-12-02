@@ -11279,3 +11279,16 @@ footer.sticky-footer .copyright {
 body.sidebar-toggled footer.sticky-footer {
   width: 100%;
 }
+.bg-empty {
+    background: #f2f2f2;
+}
+
+.custom-link {
+    color: #4e73df !important;
+    cursor: pointer;
+}
+
+    .custom-link:hover {
+        color: #224abe !important;
+        text-decoration: underline;
+    }

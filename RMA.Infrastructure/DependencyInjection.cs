@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rma.Application.Interfaces;
 using RMA.Infrastructure.Persistence.Macola;
 using RMA.Infrastructure.Persistence.Macola10;
+using RMA.Infrastructure.Repositories.Macola;
 using RMA.Infrastructure.Repositories.Macola10;
 using RMA.Infrastructure.Services;
 using System;
@@ -35,6 +36,8 @@ namespace RMA.Infrastructure
         }
         private static IServiceCollection AddRepositories(this IServiceCollection services)
         {
+            //Macola Repositories
+            services.AddScoped<ICustomerRepository, CustomerRepository>();
             //Macola10 Repositories
             services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             services.AddScoped<IRmaRequestRepository, RmaRequestRepository>();

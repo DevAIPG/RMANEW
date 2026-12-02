@@ -19,15 +19,6 @@ table.dataTable.table-striped tbody tr:nth-of-type(odd) td.dtfc-fixed-start {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.part-number-link {
-    color: #4e73df !important;
-    cursor: pointer;
-}
-
-    .part-number-link:hover {
-        color: #224abe !important;
-        text-decoration: underline;
-    }
 
 .action-button {
     display: inline-flex;

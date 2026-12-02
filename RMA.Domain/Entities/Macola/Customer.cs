@@ -75,5 +75,7 @@ namespace RMA.Domain.Entities.Macola
         public string? Url { get; set; }
         public string? AlternateAddressCode { get; set; } // cus_alt_adr_cd
         public string? PaymentMethod { get; set; }        // payment_method
+
+        public List<CustomerShippingAddress> ShippingAddresses { get; set; } = [];
     }
 }

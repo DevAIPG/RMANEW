@@ -82,6 +82,14 @@ namespace RMA.Infrastructure.Persistence.Macola.Configurations
             builder.Property(x => x.Url).HasColumnName("url");
             builder.Property(x => x.AlternateAddressCode).HasColumnName("cus_alt_adr_cd");
             builder.Property(x => x.PaymentMethod).HasColumnName("payment_method");
+
+            builder.HasIndex(x => x.CustomerNumber)
+                .IsUnique();
+
+            builder.HasMany(x => x.ShippingAddresses)
+                .WithOne(x => x.Customer)
+                .HasForeignKey(x => x.CustomerNumber)
+                .HasPrincipalKey(x => x.CustomerNumber);
         }
     }
 }

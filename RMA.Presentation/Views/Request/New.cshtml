@@ -1,0 +1,554 @@
+﻿@using Microsoft.AspNetCore.Mvc.Rendering
+@using RMA.Presentation.ViewModels
+@using Rma.Application.DTOs
+
+@model RmaRequestViewModel
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<form asp-action="Create" method="post">
+
+    <!-- HEADER -->
+
+    <div class="card mb-3">
+        <div class="card-header bg-white">
+
+            <div class="d-flex justify-content-between align-items-center">
+
+                <div>
+                    <h4 class="mb-1 font-weight-bold">
+                        New RMA Request
+                    </h4>
+
+                    <small class="text-muted">
+                        <span class="text-danger">*</span>
+                        Required fields
+                    </small>
+                </div>
+
+                <div>
+                    <span class="badge badge-secondary p-2">
+                        Draft
+                    </span>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- RMA + CUSTOMER -->
+
+    <div class="row">
+
+        <!-- RMA INFORMATION -->
+
+        <div class="col-lg-4">
+
+            <div class="card mb-3">
+
+                <div class="card-header  bg-white">
+                    <strong>1 - Request Information</strong>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="form-group row">
+                        <label class="col-sm-4 col-form-label font-weight-bold">
+                            Build Location
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <div class="col-sm-8">
+                            <select asp-for="SelectedLocation"
+                                    asp-items="@(new SelectList(Model.Locations, nameof(LocationDto.Id), nameof(LocationDto.Description)))"
+                                    class="form-control">
+                                <option value="">-- Select Location --</option>
+                            </select>
+
+                            <span asp-validation-for="SelectedLocation"
+                                  class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-group row">
+                        <label class="col-sm-4 col-form-label font-weight-bold">
+                            Request Type
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <div class="col-sm-8">
+
+                            <select asp-for="SelectedRequestType"
+                                    asp-items="@(new SelectList(Model.RequestTypes, nameof(RequestTypeDto.Description), nameof(RequestTypeDto.Description)))"
+                                    class="form-control">
+                                <option value="">-- Select Request Type --</option>
+                            </select>
+
+                            <span asp-validation-for="SelectedRequestType"
+                                  class="text-danger"></span>
+
+                        </div>
+                    </div>
+
+                    <div class="form-group row">
+                        <label class="col-sm-4 col-form-label font-weight-bold">
+                            Reason
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <div class="col-sm-8">
+
+                            <select asp-for="SelectedReason"
+                                    asp-items="@(new SelectList(Model.Reasons, nameof(ReasonDto.Description), nameof(ReasonDto.Description)))"
+                                    class="form-control">
+                                <option value="">-- Select Reason --</option>
+                            </select>
+
+                            <span asp-validation-for="SelectedReason"
+                                  class="text-danger"></span>
+
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- CUSTOMER INFORMATION -->
+
+        <div class="col-lg-8">
+
+            <div class="card mb-3">
+
+                <div class="card-header  bg-white">
+                    <strong>2 - Customer Information</strong>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+
+                        <!-- LEFT COLUMN -->
+                        <div class="col-md-6">
+
+                            <div class="form-group row">
+                                <label asp-for="CustomerNumber" class="col-sm-4 col-form-label font-weight-bold">
+                                    Customer #
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <div class="col-sm-8">
+                                    <div class="input-group">
+                                        <input asp-for="CustomerNumber"
+                                               class="form-control"
+                                               placeholder="Customer Number" />
+
+                                        <div class="input-group-append">
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary btn-seacrh-customer">
+                                                <i class="fas fa-search"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- RIGHT COLUMN -->
+                        <div class="col-md-6">
+
+                            <div class="form-group row">
+                                <label asp-for="CustomerName" class="col-sm-4 col-form-label font-weight-bold">
+                                    Customer
+                                </label>
+
+                                <div class="col-sm-8">
+                                    <input asp-for="CustomerName"
+                                           readonly
+                                           class="form-control" />
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- SHIP TO -->
+                        <div class="col-md-12">
+
+                            <div class="form-group row">
+                                <label asp-for="ShippingLocation"
+                                       class="col-sm-2 col-form-label font-weight-bold">
+                                    Ship To
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <div class="col-sm-10">
+                                    <div class="input-group">
+
+                                        <input asp-for="ShippingLocation"
+                                               readonly
+                                               class="form-control"
+                                               placeholder="Select a ship to location" />
+
+                                        <div class="input-group-append">
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary btn-search-shipto">
+                                                <i class="fas fa-search"></i>
+                                            </button>
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr />
+                        </div>
+
+                        <!-- CONTACT -->
+                        <div class="col-md-6">
+
+                            <div class="form-group row">
+                                <label asp-for="ContactName"
+                                       class="col-sm-4 col-form-label font-weight-bold">
+                                    Contact
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <div class="col-sm-8">
+                                    <input asp-for="ContactName" class="form-control" />
+                                </div>
+                            </div>
+
+                            <div class="form-group row">
+                                <label asp-for="PhoneNumber"
+                                       class="col-sm-4 col-form-label font-weight-bold">
+                                    Phone
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <div class="col-sm-8">
+                                    <input asp-for="PhoneNumber" class="form-control" />
+                                </div>
+                            </div>
+
+                            <div class="form-group row mb-0">
+                                <label asp-for="Email"
+                                       class="col-sm-4 col-form-label font-weight-bold">
+                                    Email
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <div class="col-sm-8">
+                                    <input asp-for="Email" class="form-control" />
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- RIGHT COLUMN -->
+                        <div class="col-md-6">
+
+                            <div class="form-group row">
+                                <label asp-for="RelatedPONumber"
+                                       class="col-sm-4 col-form-label font-weight-bold">
+                                    PO Number
+                                </label>
+
+                                <div class="col-sm-8">
+                                    <input asp-for="RelatedPONumber" class="form-control" />
+                                </div>
+                            </div>
+
+                            <div class="form-group row">
+                                <label asp-for="FaxNumber"
+                                       class="col-sm-4 col-form-label font-weight-bold">
+                                    Fax
+                                </label>
+
+                                <div class="col-sm-8">
+                                    <input asp-for="FaxNumber" class="form-control" />
+                                </div>
+                            </div>
+
+                            <div class="form-group row mb-0">
+                                <label asp-for="SecondaryEmail"
+                                       class="col-sm-4 col-form-label font-weight-bold">
+                                    Alt Email
+                                </label>
+
+                                <div class="col-sm-8">
+                                    <input asp-for="SecondaryEmail" class="form-control" />
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMPLAINT -->
+
+    <div class="card mb-3">
+
+        <div class="card-header  bg-white">
+            <strong>3 - Customer Complaint</strong>
+        </div>
+
+        <div class="card-body">
+
+            <div class="form-group">
+
+                <label asp-for="ShortDescription" class="font-weight-bold">
+                    Issue Description
+                </label>
+
+                <input asp-for="ShortDescription" maxlength="200" class="form-control"
+                       placeholder="Brief summary of the issue" />
+
+                <small class="text-muted">
+                    Example: Connector damaged.
+                </small>
+
+                <span asp-validation-for="ShortDescription" class="text-danger"></span>
+
+            </div>
+
+            <div class="form-group mb-0">
+
+                <label asp-for="DetailedCustomerComplaint"
+                       class="font-weight-bold">
+                    Customer Complaint
+                    <span class="text-danger">*</span>
+                </label>
+
+                <textarea asp-for="DetailedCustomerComplaint" rows="3" class="form-control"
+                          placeholder="Describe the customer's complaint in detail. Include symptoms, failure conditions, and any other relevant information."></textarea>
+
+                <span asp-validation-for="DetailedCustomerComplaint"
+                      class="text-danger"></span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- LINES -->
+
+    <div class="card mb-3">
+
+        <div class="card-header  bg-white">
+
+            <div class="d-flex justify-content-between align-items-center">
+
+                <strong>4 - Returned Items</strong>
+
+                <button type="button" class="btn btn-primary btn-sm">
+                    <i class="fas fa-plus"></i>
+                    Add Item
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-striped mb-0">
+
+                <thead>
+
+                    <tr>
+                        <th>Invoice</th>
+                        <th>Sequence</th>
+                        <th>Part Number</th>
+                        <th>Description</th>
+                        <th class="text-center">Qty</th>
+                        <th class="text-right">Unit Price</th>
+                        <th class="text-right">Line Total</th>
+                        <th width="100"></th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @if (Model.Lines.Any())
+                    {
+                        @* Render Line Items *@
+                    }
+                    else
+                    {
+                        <tr>
+
+                            <td colspan="8"
+                                class="text-center py-5 text-muted">
+
+                                <i class="fas fa-box-open fa-2x mb-3"></i>
+
+                                <div>
+                                    No items have been added.
+                                </div>
+                                <p class="text-muted mb-3">
+                                    Add the first item to begin building the RMA.
+                                </p>
+
+                                <button type="button"
+                                        class="btn btn-primary btn-add-rma-line">
+                                    <i class="fas fa-plus"></i>
+                                    Add Item
+                                </button>
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="card-footer text-right">
+            <strong>Total RMA Value:</strong>
+            @Model.TotalValue.ToString("C")
+        </div>
+
+    </div>
+
+    <!-- ATTACHMENTS -->
+
+    <div class="card mb-3">
+
+        <div class="card-header  bg-white">
+
+            <div class="d-flex justify-content-between align-items-center">
+
+                <strong>5 - Attachments</strong>
+
+                <button type="button" class="btn btn-primary btn-sm">
+                    <i class="fas fa-paperclip"></i>
+                    Add Attachment
+                </button>
+
+            </div>
+
+        </div>
+        @if (!Model.Attachments.Any())
+        {
+            <div class="card-body bg-empty">
+
+                <div class="text-center">
+
+                    <div class="mb-3">
+                        <i class="fas fa-paperclip fa-2x text-muted"></i>
+                    </div>
+
+                    <h6 class="mb-2">
+                        No attachments added
+                    </h6>
+
+                    <p class="text-muted mb-3">
+                        Add photos, invoices, customer documents, or supporting files.
+                    </p>
+
+                    <button type="button"
+                            class="btn btn-primary btn-add-attachment">
+                        <i class="fas fa-plus"></i>
+                        Add Attachment
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- ACTIONS -->
+
+    <div class="card">
+
+        <div class="card-body text-right">
+
+            <a asp-action="Index"
+               class="btn btn-secondary mr-2">
+                Cancel
+            </a>
+
+            <button type="submit"
+                    name="submitAction"
+                    value="save"
+                    class="btn btn-outline-primary mr-2">
+                Save Draft
+            </button>
+
+            <button type="submit"
+                    name="submitAction"
+                    value="submit"
+                    class="btn btn-primary">
+                Submit RMA
+            </button>
+
+        </div>
+
+    </div>
+
+</form>
+@section Modals {
+    <!-- Customer Modal-->
+    <div class="modal fade" id="customerModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Customers</h5>
+                    <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <table id="customerTable" class="table table-sm table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <td>Id</td>
+                                <td>Name</td>
+                            </tr>
+                        </thead>
+                        <tbody id="customerTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Shipping Address Modal-->
+    <div class="modal fade" id="shippingAddressModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Customers</h5>
+                    <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <table id="shippingAddressTable " class="table table-sm table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <td>Id</td>
+                                <td>Contact</td>
+                                <td>Address</td>
+                            </tr>
+                        </thead>
+                        <tbody id="shippingAddressTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+@section Scripts {
+    <script src="~/js/Pages/Request/request-new.js" asp-append-version="true"></script>
+    <script src="~/js/Pages/Request/request-modals.js" asp-append-version="true"></script>
+
+}
