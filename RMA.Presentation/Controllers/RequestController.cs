@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace RMA.Presentation.Controllers
 {
-    public class RequestController(IOptions<CustomerServiceSettings> options, IEmployeeService employeeService, IRmaRequestRepository rmaRequestRepository) : Controller
+    public class RequestController(IOptions<CustomerServiceSettings> options, IEmployeeService employeeService, IRmaRequestRepository rmaRequestRepository, IRmaApprovalRoutingService approvalRoutingService) : Controller
     {
         public IActionResult Index()
         {
@@ -131,6 +131,9 @@ namespace RMA.Presentation.Controllers
 
             if (isSubmit)
             {
+                if (model.Lines is null || model.Lines.Count == 0)
+                    ModelState.AddModelError(nameof(model.Lines), "Add at least one returned item before submitting.");
+
                 Require(model.CustomerNumber, nameof(model.CustomerNumber), "Customer number is required.");
                 Require(model.ShippingLocation, nameof(model.ShippingLocation), "Ship to location is required.");
                 Require(model.ContactName, nameof(model.ContactName), "Contact name is required.");
@@ -196,6 +199,21 @@ namespace RMA.Presentation.Controllers
                     GenerateCar = line.GenerateCar
                 }).ToList()
             };
+
+            if (isSubmit)
+            {
+                try
+                {
+                    await approvalRoutingService.AssignForSubmissionAsync(request);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    ModelState.AddModelError(string.Empty, ex.Message);
+                    RmaRequestLookupHelper.PopulateLookupData(model);
+                    ViewData["ValidationErrors"] = new[] { ex.Message };
+                    return View("New", model);
+                }
+            }
 
             var requestNumber = await rmaRequestRepository.CreateAsync(request);
             TempData["SuccessMessage"] = isSubmit

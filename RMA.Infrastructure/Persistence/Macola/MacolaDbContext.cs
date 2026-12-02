@@ -14,6 +14,7 @@ namespace RMA.Infrastructure.Persistence.Macola
         public DbSet<Customer> Customers { get; set; }
         public DbSet<OrderHeader> Orders { get; set; }
         public DbSet<RmaLine> RmaLines { get; set; }
+        public DbSet<ExchangeRate> ExchangeRates { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(MacolaDbContext).Assembly);
