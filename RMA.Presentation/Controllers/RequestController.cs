@@ -167,7 +167,7 @@ namespace RMA.Presentation.Controllers
                 SubmitStatus = isSubmit ? RmaStatus.Submitted : RmaStatus.NotSubmitted,
                 CustomerServiceRepId = employee.EmployeeId,
                 CustomerServiceRepName = employee.FullName,
-                BuiltLocation = model.SelectedLocation,
+                BuiltLocation = model.Locations.Single(x => x.Id == model.SelectedLocation).Description,
                 RequestType = model.SelectedRequestType,
                 RequestReason = model.SelectedReason,
                 Description = model.ShortDescription,

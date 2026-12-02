@@ -23,7 +23,7 @@ namespace RMA.Infrastructure.Repositories.Macola10
             m10Db.RmaRequests.Add(request);
             await m10Db.SaveChangesAsync();
 
-            request.RequestNumber = request.Id.ToString();
+            request.RequestNumber = $"8{request.Id}";
             await m10Db.SaveChangesAsync();
 
             return request.RequestNumber!;
