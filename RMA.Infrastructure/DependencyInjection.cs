@@ -48,6 +48,7 @@ namespace RMA.Infrastructure
         {
             services.AddScoped<IEmployeeService, EmployeeService>();
             services.AddScoped<IRmaRequestRules, RmaRequestRules>();
+            services.AddScoped<IRmaApprovalRoutingService, RmaApprovalRoutingService>();
 
             return services;
         }

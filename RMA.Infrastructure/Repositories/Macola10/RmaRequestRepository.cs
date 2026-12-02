@@ -30,6 +30,67 @@ namespace RMA.Infrastructure.Repositories.Macola10
             return request.RequestNumber!;
         }
 
+        public async Task UpdateAsync(string requestNumber, RmaRequest changes)
+        {
+            var employee = await employeeService.GetCurrentEmployeeAsync();
+            if (employee is null)
+                throw new UnauthorizedAccessException("Current employee could not be found.");
+
+            var request = await m10Db.RmaRequests
+                .Include(x => x.RequestLines)
+                .FirstOrDefaultAsync(x => x.RequestNumber == requestNumber);
+
+            if (request is null)
+                throw new KeyNotFoundException($"RMA request '{requestNumber}' was not found.");
+            if (!rules.CanEdit(request, employee))
+                throw new UnauthorizedAccessException("You are not allowed to edit this RMA request.");
+
+            request.BuiltLocation = changes.BuiltLocation;
+            request.RequestType = changes.RequestType;
+            request.RequestReason = changes.RequestReason;
+            request.Description = changes.Description;
+            request.Complaint = changes.Complaint;
+            request.PurchaseOrder = changes.PurchaseOrder;
+            request.CustomerId = changes.CustomerId;
+            request.ContactName = changes.ContactName;
+            request.ShipTo = changes.ShipTo;
+            request.PhoneNumber = changes.PhoneNumber;
+            request.FaxNumber = changes.FaxNumber;
+            request.ContactEmail = changes.ContactEmail;
+            request.CompanyEmail = changes.CompanyEmail;
+            request.SubmitStatus = changes.SubmitStatus;
+            request.RequestStatus = changes.RequestStatus;
+            request.ApproverId = changes.ApproverId;
+            request.ApproverName = changes.ApproverName;
+            request.RMA500 = changes.RMA500;
+
+            var existingLines = request.RequestLines ?? [];
+            var changedLines = changes.RequestLines ?? [];
+            var existingLineIds = existingLines.Select(x => x.Id).ToHashSet();
+            var changedLineIds = changedLines.Select(x => x.Id).ToList();
+            if (changedLineIds.Any(x => x <= 0 || !existingLineIds.Contains(x)) ||
+                changedLineIds.Distinct().Count() != changedLineIds.Count)
+            {
+                throw new InvalidOperationException("The submitted items do not belong to this request.");
+            }
+
+            var removedLines = existingLines.Where(x => !changedLineIds.Contains(x.Id)).ToList();
+            if (removedLines.Count > 0)
+                m10Db.Set<RmaRequestLine>().RemoveRange(removedLines);
+
+            var retainedLines = existingLines.Where(x => changedLineIds.Contains(x.Id)).ToList();
+            foreach (var existingLine in retainedLines)
+            {
+                var changedLine = changedLines.Single(x => x.Id == existingLine.Id);
+                existingLine.Quantity = changedLine.AuthorizedReturnQuantity;
+            }
+
+            request.RequestLines = retainedLines;
+            request.TotalValue = (double)retainedLines.Sum(x => x.Quantity * x.UnitPrice);
+
+            await m10Db.SaveChangesAsync();
+        }
+
         public async Task<DataTableResponse<RmaRequestOverviewDto>> GeAllAsync(int start, int length, string? search)
         {
             var currentEmployee = await employeeService.GetCurrentEmployeeAsync();
@@ -209,6 +270,8 @@ namespace RMA.Infrastructure.Repositories.Macola10
 
             if (request is null) return null;
 
+            var currentEmployee = await employeeService.GetCurrentEmployeeAsync();
+
             var customer = await macolaDb.Customers
                 .AsNoTracking()
                 .Where(x => x.CustomerNumber.Trim() == request.CustomerId)
@@ -218,6 +281,8 @@ namespace RMA.Infrastructure.Repositories.Macola10
             return new RmaRequestDto
             {
                 Id = request.Id,
+                CustomerServiceRepId = request.CustomerServiceRepId,
+                CanEdit = currentEmployee is not null && rules.CanEdit(request, currentEmployee),
                 RequestNumber = request.RequestNumber,
                 Status = rules.GetDisplayStatus(request),
                 AssignedRmaNumber = request.RmaId,
@@ -232,6 +297,7 @@ namespace RMA.Infrastructure.Repositories.Macola10
                 Comments = request.Comment,
 
                 CustomerName = customer?.Name,
+                CustomerNumber = request.CustomerId,
                 RelatedPONumber = request.PurchaseOrder,
                 ContactName = request.ContactName,
                 ShippingLocation = request.ShipTo,

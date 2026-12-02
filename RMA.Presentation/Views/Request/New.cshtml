@@ -383,7 +383,28 @@
 
                     @if (Model.Lines.Any())
                     {
-                        @* Render Line Items *@
+                        @for (var i = 0; i < Model.Lines.Count; i++)
+                        {
+                            <tr>
+                                <td>@Model.Lines[i].SelectedInvoice<input asp-for="Lines[i].SelectedInvoice" type="hidden" /></td>
+                                <td>@Model.Lines[i].SelectedInvoiceLineSequence<input asp-for="Lines[i].SelectedInvoiceLineSequence" type="hidden" /></td>
+                                <td>@Model.Lines[i].SelectedPartNumber<input asp-for="Lines[i].SelectedPartNumber" type="hidden" /><input asp-for="Lines[i].Id" type="hidden" /></td>
+                                <td>@Model.Lines[i].SelectedPartNumber</td>
+                                <td class="text-center"><input asp-for="Lines[i].AuthorizedReturnQuantity" class="form-control form-control-sm text-center" /></td>
+                                <td class="text-right">@Model.Lines[i].UnitPrice.ToString("C")<input asp-for="Lines[i].UnitPrice" type="hidden" /></td>
+                                <td class="text-right">@((Model.Lines[i].UnitPrice * Model.Lines[i].AuthorizedReturnQuantity).ToString("C"))</td>
+                                <td>
+                                    <input asp-for="Lines[i].UnitCost" type="hidden" />
+                                    <input asp-for="Lines[i].SelectedAction" type="hidden" />
+                                    <input asp-for="Lines[i].SelectedBuiltLocation" type="hidden" />
+                                    <input asp-for="Lines[i].SelectedReturnCode" type="hidden" />
+                                    <input asp-for="Lines[i].GenerateCar" type="hidden" />
+                                    <button type="button" class="btn btn-sm btn-outline-danger btn-remove-rma-line" aria-label="Remove item" title="Remove item">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
                     }
                     else
                     {
@@ -419,7 +440,7 @@
 
         <div class="card-footer text-right">
             <strong>Total RMA Value:</strong>
-            @Model.TotalValue.ToString("C")
+            <span id="totalRmaValue">@Model.TotalValue.ToString("C")</span>
         </div>
 
     </div>
@@ -466,6 +487,17 @@
                         Add Attachment
                     </button>
                 </div>
+            </div>
+        }
+        else
+        {
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    @foreach (var attachment in Model.Attachments)
+                    {
+                        <li class="list-group-item"><a asp-action="OpenAttachment" asp-route-id="@attachment.Id">@attachment.FileName</a></li>
+                    }
+                </ul>
             </div>
         }
     </div>
@@ -568,6 +600,7 @@
 }
 @section Scripts {
     <script src="~/js/Pages/Request/request-new.js" asp-append-version="true"></script>
+    <script src="~/js/Pages/Request/request-lines.js" asp-append-version="true"></script>
     <script src="~/js/Pages/Request/request-modals.js" asp-append-version="true"></script>
     @if (ViewData["ValidationErrors"] is string[] errors && errors.Length > 0)
     {

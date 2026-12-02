@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace RMA.Presentation.Controllers
 {
-    public class RequestController(IOptions<CustomerServiceSettings> options, IEmployeeService employeeService, IRmaRequestRepository rmaRequestRepository) : Controller
+    public class RequestController(IOptions<CustomerServiceSettings> options, IEmployeeService employeeService, IRmaRequestRepository rmaRequestRepository, IRmaApprovalRoutingService approvalRoutingService) : Controller
     {
         public IActionResult Index()
         {
@@ -79,33 +79,52 @@ namespace RMA.Presentation.Controllers
                 RmaRequestDto? existingRequest = await rmaRequestRepository.GetDetailsAsync(requestNumber);
                 if (existingRequest is not null)
                 {
-                    Employee? currentCustomerSeriveRep = await employeeService.GetCurrentEmployeeAsync();
+                    if (!existingRequest.CanEdit)
+                        return Forbid();
 
                     RmaRequestViewModel viewModel = new RmaRequestViewModel(RmaViewModelType.Edit);
 
                     viewModel.Comments = existingRequest.Comments;
                     viewModel.ContactName = existingRequest.ContactName;
-                    viewModel.CreationDate = DateTime.UtcNow;
+                    viewModel.CreationDate = DateTime.TryParse(existingRequest.CreatedDate, out var createdDate) ? createdDate : DateTime.MinValue;
                     viewModel.CustomerName = existingRequest.CustomerName;
-                    viewModel.CustomerServiceRepId = currentCustomerSeriveRep.Id;
+                    viewModel.CustomerNumber = existingRequest.CustomerNumber;
+                    viewModel.CustomerServiceRepId = existingRequest.CustomerServiceRepId;
                     viewModel.DetailedCustomerComplaint = existingRequest.DetailedCustomerComplaint;
                     viewModel.Email = existingRequest.Email;
                     viewModel.FaxNumber = existingRequest.FaxNumber;
                     viewModel.PhoneNumber = existingRequest.PhoneNumber;
                     viewModel.RelatedPONumber = existingRequest.RelatedPONumber;
                     viewModel.RequestNumber = existingRequest.RequestNumber;
+                    viewModel.SelectedRequestType = existingRequest.RequestType;
                     viewModel.SelectedReason = existingRequest.RequestReason;
                     viewModel.SecondaryEmail = existingRequest.SecondaryEmail;
-                    viewModel.SelectedLocation = existingRequest.LocationName;
+                    viewModel.SelectedLocation = viewModel.Locations
+                        .FirstOrDefault(x => x.Description == existingRequest.LocationName)?.Id;
                     viewModel.ShippingLocation = existingRequest.ShippingLocation;
                     viewModel.ShortDescription = existingRequest.ShortDescription;
                     viewModel.Status = existingRequest.Status;
+                    viewModel.Lines = existingRequest.Lines.Select(x => new RmaLineViewModel
+                    {
+                        Id = x.Id,
+                        SelectedInvoice = x.Invoice,
+                        SelectedInvoiceLineSequence = x.InvoiceLineSequence,
+                        SelectedPartNumber = x.PartNumber,
+                        SelectedAction = x.Action,
+                        SelectedBuiltLocation = x.BuiltLocation,
+                        AuthorizedReturnQuantity = x.AuthorizedReturnQuantity,
+                        UnitPrice = x.UnitPrice,
+                        UnitCost = x.UnitCost,
+                        SelectedReturnCode = x.ReturnCode,
+                        GenerateCar = x.WasCarGenerated
+                    }).ToList();
+                    viewModel.Attachments = existingRequest.Attachments;
 
                     return View(viewModel);
                 }
             }
 
-            return View(new RmaRequestViewModel(RmaViewModelType.Edit));
+            return NotFound();
         }
         public IActionResult New()
         {
@@ -116,8 +135,18 @@ namespace RMA.Presentation.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(RmaRequestViewModel model, string submitAction)
+        public Task<IActionResult> Create(RmaRequestViewModel model, string submitAction)
+            => SaveRequestAsync(model, submitAction, updateExisting: false);
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public Task<IActionResult> Edit(RmaRequestViewModel model, string submitAction)
+            => SaveRequestAsync(model, submitAction, updateExisting: true);
+
+        private async Task<IActionResult> SaveRequestAsync(RmaRequestViewModel model, string submitAction, bool updateExisting)
         {
+            model.Lines ??= [];
+            model.Attachments ??= [];
             var isSubmit = string.Equals(submitAction, "submit", StringComparison.OrdinalIgnoreCase);
             if (submitAction is not ("save" or "submit"))
             {
@@ -131,6 +160,9 @@ namespace RMA.Presentation.Controllers
 
             if (isSubmit)
             {
+                if (model.Lines is null || model.Lines.Count == 0)
+                    ModelState.AddModelError(nameof(model.Lines), "Add at least one returned item before submitting.");
+
                 Require(model.CustomerNumber, nameof(model.CustomerNumber), "Customer number is required.");
                 Require(model.ShippingLocation, nameof(model.ShippingLocation), "Ship to location is required.");
                 Require(model.ContactName, nameof(model.ContactName), "Contact name is required.");
@@ -149,6 +181,12 @@ namespace RMA.Presentation.Controllers
                     ModelState.AddModelError(nameof(model.Email), "Enter a valid email address.");
             }
 
+            if (model.Lines?.Any(x => x.AuthorizedReturnQuantity <= 0) == true)
+                ModelState.AddModelError(nameof(model.Lines), "Returned item quantities must be greater than zero.");
+
+            if (updateExisting && string.IsNullOrWhiteSpace(model.RequestNumber))
+                ModelState.AddModelError(nameof(model.RequestNumber), "The request number is required to save edits.");
+
             var employee = await employeeService.GetCurrentEmployeeAsync();
             if (employee is null)
                 return Forbid();
@@ -157,12 +195,48 @@ namespace RMA.Presentation.Controllers
             {
                 RmaRequestLookupHelper.PopulateLookupData(model);
                 ViewData["ValidationErrors"] = ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToArray();
-                return View("New", model);
+                return View(updateExisting ? "Edit" : "New", model);
+            }
+
+            RmaRequestDto? existingRequest = null;
+            if (updateExisting)
+            {
+                existingRequest = await rmaRequestRepository.GetDetailsAsync(model.RequestNumber!);
+                if (existingRequest is null)
+                    return NotFound();
+                if (!existingRequest.CanEdit)
+                    return Forbid();
+
+                var submittedLineIds = model.Lines?.Select(x => x.Id).OrderBy(x => x).ToArray() ?? [];
+                var storedLineIds = existingRequest.Lines.Select(x => x.Id).OrderBy(x => x).ToArray();
+                if (submittedLineIds.Any(x => x <= 0 || !storedLineIds.Contains(x)) ||
+                    submittedLineIds.Distinct().Count() != submittedLineIds.Length)
+                {
+                    ModelState.AddModelError(nameof(model.Lines), "One or more returned items do not belong to the saved request.");
+                    RmaRequestLookupHelper.PopulateLookupData(model);
+                    ViewData["ValidationErrors"] = new[] { "One or more returned items do not belong to the saved request." };
+                    return View("Edit", model);
+                }
+
+                foreach (var line in model.Lines!)
+                {
+                    var storedLine = existingRequest.Lines.Single(x => x.Id == line.Id);
+                    line.SelectedInvoice = storedLine.Invoice;
+                    line.SelectedInvoiceLineSequence = storedLine.InvoiceLineSequence;
+                    line.SelectedPartNumber = storedLine.PartNumber;
+                    line.SelectedAction = storedLine.Action;
+                    line.SelectedBuiltLocation = storedLine.BuiltLocation;
+                    line.UnitPrice = storedLine.UnitPrice;
+                    line.UnitCost = storedLine.UnitCost;
+                    line.SelectedReturnCode = storedLine.ReturnCode;
+                    line.GenerateCar = storedLine.WasCarGenerated;
+                }
             }
 
             var request = new RmaRequest
             {
-                RequestDate = DateTime.Now.ToString("MM/dd/yyyy"),
+                RequestNumber = updateExisting ? model.RequestNumber : null,
+                RequestDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
                 RequestStatus = RmaStatus.Pending,
                 SubmitStatus = isSubmit ? RmaStatus.Submitted : RmaStatus.NotSubmitted,
                 CustomerServiceRepId = employee.EmployeeId,
@@ -183,6 +257,7 @@ namespace RMA.Presentation.Controllers
                 TotalValue = (double)model.TotalValue,
                 RequestLines = (model.Lines ?? []).Select((line, index) => new RmaRequestLine
                 {
+                    Id = updateExisting ? line.Id : 0,
                     RequestLineSequence = index + 1,
                     InvoiceNumber = line.SelectedInvoice,
                     InvoiceLineSequence = (short)line.SelectedInvoiceLineSequence,
@@ -197,7 +272,49 @@ namespace RMA.Presentation.Controllers
                 }).ToList()
             };
 
-            var requestNumber = await rmaRequestRepository.CreateAsync(request);
+            if (isSubmit)
+            {
+                try
+                {
+                    await approvalRoutingService.AssignForSubmissionAsync(request);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    ModelState.AddModelError(string.Empty, ex.Message);
+                    RmaRequestLookupHelper.PopulateLookupData(model);
+                    ViewData["ValidationErrors"] = new[] { ex.Message };
+                    return View(updateExisting ? "Edit" : "New", model);
+                }
+            }
+
+            string requestNumber;
+            if (updateExisting)
+            {
+                try
+                {
+                    await rmaRequestRepository.UpdateAsync(model.RequestNumber!, request);
+                    requestNumber = model.RequestNumber!;
+                }
+                catch (KeyNotFoundException)
+                {
+                    return NotFound();
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    return Forbid();
+                }
+                catch (InvalidOperationException ex)
+                {
+                    ModelState.AddModelError(string.Empty, ex.Message);
+                    RmaRequestLookupHelper.PopulateLookupData(model);
+                    ViewData["ValidationErrors"] = new[] { ex.Message };
+                    return View("Edit", model);
+                }
+            }
+            else
+            {
+                requestNumber = await rmaRequestRepository.CreateAsync(request);
+            }
             TempData["SuccessMessage"] = isSubmit
                 ? $"RMA request {requestNumber} was submitted."
                 : $"RMA request {requestNumber} was saved as a draft.";

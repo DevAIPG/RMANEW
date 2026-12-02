@@ -10,6 +10,7 @@ namespace RMA.Domain.Constants
     {
         public const string NotSubmitted = "Not Submitted";
         public const string Submitted = "Submitted";
+        public const string CsReviewRequired = "CS Review Required";
 
         public const string Pending = "Pending";
         public const string AutoApproved = "Auto-Approved";

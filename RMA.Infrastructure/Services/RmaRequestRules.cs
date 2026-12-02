@@ -25,7 +25,8 @@ namespace RMA.Infrastructure.Services
 
         private static bool IsDraft(RmaRequest request) => request.SubmitStatus == RmaStatus.NotSubmitted && request.RequestStatus == RmaStatus.Pending;
 
-        private static bool IsSubmitted(RmaRequest request) => request.SubmitStatus == RmaStatus.Submitted;
+        private static bool IsSubmitted(RmaRequest request) => request.SubmitStatus == RmaStatus.Submitted ||
+                                                               request.SubmitStatus == RmaStatus.CsReviewRequired;
 
         private static bool IsPendingApproval(RmaRequest request) => request.RequestStatus == RmaStatus.Pending;
         private static bool IsEditableState(RmaRequest request) => IsDraft(request) ||
