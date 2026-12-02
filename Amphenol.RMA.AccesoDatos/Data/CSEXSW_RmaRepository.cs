@@ -1433,13 +1433,14 @@ namespace Amphenol.RMA.AccesoDatos.Data
             header.bill_to_country = alternateAddress.Country;
             header.ship_to_name = alternateAddress.CusName;
 
-            var inventoryControl = _500Db.ImctlfilSql
+            var inventoryLocation = _500Db.ImctlfilSql
+                .Select(x => x.Loc)
                 .FirstOrDefault();
 
             header.mfg_loc =
                 !string.IsNullOrEmpty(alternateAddress.Loc)
                     ? alternateAddress.Loc
-                    : inventoryControl?.Loc;
+                    : inventoryLocation;
         }
 
         private void PopulateShippingFromHistory(OERHDFIL_SQL header, CSEXSW_Rma rma, OEHDRHST_SQL history)
@@ -1458,13 +1459,14 @@ namespace Amphenol.RMA.AccesoDatos.Data
                 header.curr_trx_rt = history.CurrTrxRt;
             }
 
-            var inventoryControl = _500Db.ImctlfilSql
+            var inventoryLocation = _500Db.ImctlfilSql
+                .Select(x => x.Loc)
                 .FirstOrDefault();
 
             header.mfg_loc =
                 !string.IsNullOrEmpty(history.MfgLoc)
                     ? history.MfgLoc
-                    : inventoryControl?.Loc;
+                    : inventoryLocation;
 
             header.ship_via_cd = history.ShipViaCd;
             header.slspsn_no = history.SlspsnNo;
