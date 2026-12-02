@@ -351,7 +351,7 @@
 
                 <strong>4 - Returned Items</strong>
 
-                <button type="button" class="btn btn-primary btn-sm">
+                <button type="button" class="btn btn-primary btn-sm btn-add-rma-line">
                     <i class="fas fa-plus"></i>
                     Add Item
                 </button>
@@ -385,7 +385,7 @@
                     {
                         @for (var i = 0; i < Model.Lines.Count; i++)
                         {
-                            <tr>
+                            <tr class="rma-line-row">
                                 <td>@Model.Lines[i].SelectedInvoice<input asp-for="Lines[i].SelectedInvoice" type="hidden" /></td>
                                 <td>@Model.Lines[i].SelectedInvoiceLineSequence<input asp-for="Lines[i].SelectedInvoiceLineSequence" type="hidden" /></td>
                                 <td>@Model.Lines[i].SelectedPartNumber<input asp-for="Lines[i].SelectedPartNumber" type="hidden" /><input asp-for="Lines[i].Id" type="hidden" /></td>
@@ -422,7 +422,7 @@
                                     Add the first item to begin building the RMA.
                                 </p>
 
-                                <button type="button"
+                    <button type="button"
                                         class="btn btn-primary btn-add-rma-line">
                                     <i class="fas fa-plus"></i>
                                     Add Item
@@ -534,6 +534,7 @@
 
 </form>
 @section Modals {
+    @await Html.PartialAsync("Partials/_RmaLineEditorModal", Model)
     <div class="modal fade" id="validationModal" tabindex="-1" aria-labelledby="validationModalTitle" aria-hidden="true">
         <div class="modal-dialog"><div class="modal-content">
             <div class="modal-header"><h5 class="modal-title" id="validationModalTitle">Please review your request</h5><button type="button" class="close" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
@@ -601,6 +602,7 @@
 @section Scripts {
     <script src="~/js/Pages/Request/request-new.js" asp-append-version="true"></script>
     <script src="~/js/Pages/Request/request-lines.js" asp-append-version="true"></script>
+    <script src="~/js/Pages/Request/request-line-editor.js" asp-append-version="true"></script>
     <script src="~/js/Pages/Request/request-modals.js" asp-append-version="true"></script>
     @if (ViewData["ValidationErrors"] is string[] errors && errors.Length > 0)
     {

@@ -72,6 +72,32 @@ namespace RMA.Presentation.Controllers
 
             return PhysicalFile(filePath, contentType);
         }
+
+        [HttpGet]
+        public async Task<IActionResult> GetInvoiceLines(string customerNumber, string invoiceNumber)
+        {
+            if (string.IsNullOrWhiteSpace(customerNumber) || string.IsNullOrWhiteSpace(invoiceNumber))
+                return BadRequest("Enter a customer and invoice number.");
+
+            var lines = await rmaRequestRepository.GetInvoiceLinesAsync(customerNumber, invoiceNumber);
+            return Json(lines);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ValidatePartNumber(string partNumber)
+        {
+            if (string.IsNullOrWhiteSpace(partNumber))
+                return BadRequest("Enter a part number.");
+
+            var exists = await rmaRequestRepository.ItemExistsAsync(partNumber);
+            return Json(new { exists });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetReturnCodes()
+        {
+            return Json(await rmaRequestRepository.GetReturnCodesAsync());
+        }
         public async Task<IActionResult> Edit(string requestNumber)
         {
             if (!string.IsNullOrWhiteSpace(requestNumber))
@@ -181,8 +207,10 @@ namespace RMA.Presentation.Controllers
                     ModelState.AddModelError(nameof(model.Email), "Enter a valid email address.");
             }
 
-            if (model.Lines?.Any(x => x.AuthorizedReturnQuantity <= 0) == true)
-                ModelState.AddModelError(nameof(model.Lines), "Returned item quantities must be greater than zero.");
+            if (model.Lines?.Any(x => x.AuthorizedReturnQuantity < 1 || decimal.Truncate(x.AuthorizedReturnQuantity) != x.AuthorizedReturnQuantity) == true)
+                ModelState.AddModelError(nameof(model.Lines), "Returned item quantities must be whole numbers greater than zero.");
+            if (model.Lines?.Any(x => x.UnitPrice < 0 || x.UnitCost < 0) == true)
+                ModelState.AddModelError(nameof(model.Lines), "Unit price and unit cost cannot be negative.");
 
             if (updateExisting && string.IsNullOrWhiteSpace(model.RequestNumber))
                 ModelState.AddModelError(nameof(model.RequestNumber), "The request number is required to save edits.");
@@ -209,8 +237,9 @@ namespace RMA.Presentation.Controllers
 
                 var submittedLineIds = model.Lines?.Select(x => x.Id).OrderBy(x => x).ToArray() ?? [];
                 var storedLineIds = existingRequest.Lines.Select(x => x.Id).OrderBy(x => x).ToArray();
-                if (submittedLineIds.Any(x => x <= 0 || !storedLineIds.Contains(x)) ||
-                    submittedLineIds.Distinct().Count() != submittedLineIds.Length)
+                var submittedExistingLineIds = submittedLineIds.Where(x => x > 0).ToArray();
+                if (submittedLineIds.Any(x => x < 0 || (x > 0 && !storedLineIds.Contains(x))) ||
+                    submittedExistingLineIds.Distinct().Count() != submittedExistingLineIds.Length)
                 {
                     ModelState.AddModelError(nameof(model.Lines), "One or more returned items do not belong to the saved request.");
                     RmaRequestLookupHelper.PopulateLookupData(model);
@@ -220,6 +249,9 @@ namespace RMA.Presentation.Controllers
 
                 foreach (var line in model.Lines!)
                 {
+                    if (line.Id == 0)
+                        continue;
+
                     var storedLine = existingRequest.Lines.Single(x => x.Id == line.Id);
                     line.SelectedInvoice = storedLine.Invoice;
                     line.SelectedInvoiceLineSequence = storedLine.InvoiceLineSequence;
@@ -231,6 +263,59 @@ namespace RMA.Presentation.Controllers
                     line.SelectedReturnCode = storedLine.ReturnCode;
                     line.GenerateCar = storedLine.WasCarGenerated;
                 }
+            }
+
+            List<LookupOptionDto> validReturnCodes = model.Lines.Count > 0
+                ? await rmaRequestRepository.GetReturnCodesAsync()
+                : [];
+            foreach (var line in model.Lines)
+            {
+                if (line.SelectedAction != "C")
+                    ModelState.AddModelError(nameof(model.Lines), "Select a valid returned item action.");
+                if (!model.Locations.Any(x => x.Id == line.SelectedBuiltLocation))
+                    ModelState.AddModelError(nameof(model.Lines), "Select a valid returned item build location.");
+                if (!validReturnCodes.Any(x => x.Value == line.SelectedReturnCode))
+                    ModelState.AddModelError(nameof(model.Lines), "Select a valid return code for every returned item.");
+
+                if (string.IsNullOrWhiteSpace(line.SelectedPartNumber))
+                {
+                    ModelState.AddModelError(nameof(model.Lines), "Every returned item needs a part number.");
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(line.SelectedInvoice) || line.SelectedInvoice.Trim() == "0")
+                {
+                    line.SelectedInvoice = null;
+                    line.SelectedInvoiceLineSequence = 0;
+                    if (!await rmaRequestRepository.ItemExistsAsync(line.SelectedPartNumber))
+                        ModelState.AddModelError(nameof(model.Lines), $"Part number '{line.SelectedPartNumber}' was not found in ERP.");
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(model.CustomerNumber))
+                {
+                    ModelState.AddModelError(nameof(model.CustomerNumber), "Customer number is required for invoice-based items.");
+                    continue;
+                }
+
+                var invoiceLines = await rmaRequestRepository.GetInvoiceLinesAsync(model.CustomerNumber!, line.SelectedInvoice);
+                var invoiceLine = invoiceLines.FirstOrDefault(x => x.Sequence == line.SelectedInvoiceLineSequence);
+                if (invoiceLine is null || !string.Equals(invoiceLine.PartNumber, line.SelectedPartNumber.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    ModelState.AddModelError(nameof(model.Lines), $"Invoice line {line.SelectedInvoiceLineSequence} for invoice {line.SelectedInvoice} is invalid.");
+                    continue;
+                }
+
+                line.UnitCost = invoiceLine.UnitCost;
+                if (line.UnitPrice < 0.01m || line.UnitCost < 0.01m)
+                    ModelState.AddModelError(nameof(model.Lines), "Invoice item price and cost must be greater than zero.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                RmaRequestLookupHelper.PopulateLookupData(model);
+                ViewData["ValidationErrors"] = ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToArray();
+                return View(updateExisting ? "Edit" : "New", model);
             }
 
             var request = new RmaRequest

@@ -13,6 +13,9 @@ namespace Rma.Application.Interfaces
     {
         Task<string> CreateAsync(RmaRequest request);
         Task UpdateAsync(string requestNumber, RmaRequest changes);
+        Task<List<InvoiceLineLookupDto>> GetInvoiceLinesAsync(string customerNumber, string invoiceNumber);
+        Task<bool> ItemExistsAsync(string partNumber);
+        Task<List<LookupOptionDto>> GetReturnCodesAsync();
         Task<RmaAttachmentDto?> GetAttachmentAsync(int attachmentId);
         Task<RmaRequestDto?> GetDetailsAsync(string requestNumber);
         public Task<DataTableResponse<RmaRequestOverviewDto>> GeAllAsync(int start, int length, string? search);

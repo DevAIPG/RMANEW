@@ -67,28 +67,77 @@ namespace RMA.Infrastructure.Repositories.Macola10
             var existingLines = request.RequestLines ?? [];
             var changedLines = changes.RequestLines ?? [];
             var existingLineIds = existingLines.Select(x => x.Id).ToHashSet();
-            var changedLineIds = changedLines.Select(x => x.Id).ToList();
-            if (changedLineIds.Any(x => x <= 0 || !existingLineIds.Contains(x)) ||
-                changedLineIds.Distinct().Count() != changedLineIds.Count)
+            var changedExistingLineIds = changedLines.Where(x => x.Id > 0).Select(x => x.Id).ToList();
+            if (changedLines.Any(x => x.Id < 0 || (x.Id > 0 && !existingLineIds.Contains(x.Id))) ||
+                changedExistingLineIds.Distinct().Count() != changedExistingLineIds.Count)
             {
                 throw new InvalidOperationException("The submitted items do not belong to this request.");
             }
 
-            var removedLines = existingLines.Where(x => !changedLineIds.Contains(x.Id)).ToList();
+            var removedLines = existingLines.Where(x => !changedExistingLineIds.Contains(x.Id)).ToList();
             if (removedLines.Count > 0)
                 m10Db.Set<RmaRequestLine>().RemoveRange(removedLines);
 
-            var retainedLines = existingLines.Where(x => changedLineIds.Contains(x.Id)).ToList();
+            var retainedLines = existingLines.Where(x => changedExistingLineIds.Contains(x.Id)).ToList();
             foreach (var existingLine in retainedLines)
             {
                 var changedLine = changedLines.Single(x => x.Id == existingLine.Id);
                 existingLine.Quantity = changedLine.Quantity;
             }
 
-            request.RequestLines = retainedLines;
-            request.TotalValue = (double)retainedLines.Sum(x => x.Quantity * x.UnitPrice);
+            var newLines = changedLines.Where(x => x.Id == 0).ToList();
+            foreach (var newLine in newLines)
+                newLine.RmaRequest = request;
+
+            request.RequestLines = retainedLines.Concat(newLines).ToList();
+            for (var index = 0; index < request.RequestLines.Count; index++)
+                request.RequestLines[index].RequestLineSequence = index + 1;
+            request.TotalValue = (double)request.RequestLines.Sum(x => x.Quantity * x.UnitPrice);
 
             await m10Db.SaveChangesAsync();
+        }
+
+        public async Task<List<InvoiceLineLookupDto>> GetInvoiceLinesAsync(string customerNumber, string invoiceNumber)
+        {
+            var invoice = invoiceNumber.Trim().PadLeft(8, ' ');
+            var customer = customerNumber.Trim().PadLeft(20, ' ');
+
+            return await macolaDb.InvoiceHistoryLines
+                .AsNoTracking()
+                .Where(x => x.InvoiceNumber == invoice && x.CustomerNumber == customer)
+                .OrderBy(x => x.InvoiceLineSequence)
+                .Select(x => new InvoiceLineLookupDto
+                {
+                    Sequence = x.InvoiceLineSequence,
+                    PartNumber = x.ItemNumber.Trim(),
+                    Description = x.Description,
+                    Location = x.Location,
+                    UnitPrice = x.UnitPrice ?? 0,
+                    UnitCost = x.UnitCost ?? 0
+                })
+                .ToListAsync();
+        }
+
+        public Task<bool> ItemExistsAsync(string partNumber)
+        {
+            var normalizedPartNumber = partNumber.Trim();
+            return macolaDb.InventoryItems
+                .AsNoTracking()
+                .AnyAsync(x => x.ItemNumber.Trim() == normalizedPartNumber);
+        }
+
+        public async Task<List<LookupOptionDto>> GetReturnCodesAsync()
+        {
+            return await macolaDb.ReturnCodeOptions
+                .AsNoTracking()
+                .Where(x => x.Type == "R")
+                .OrderBy(x => x.Code)
+                .Select(x => new LookupOptionDto
+                {
+                    Value = x.Code.Trim(),
+                    Label = x.Description
+                })
+                .ToListAsync();
         }
 
         public async Task<DataTableResponse<RmaRequestOverviewDto>> GeAllAsync(int start, int length, string? search)
