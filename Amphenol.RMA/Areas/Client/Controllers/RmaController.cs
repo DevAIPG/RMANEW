@@ -388,21 +388,24 @@ namespace Amphenol.RMA.Controllers
         }
 
 
-        private bool CanGenerateOrderForRequest(CSEXSW_Rma request)
+        private bool CanGenerateOrderForRequest(CSEXSW_Rma request) =>
+            CanGenerateOrderForRequest(request.res_id);
+
+        private bool CanGenerateOrderForRequest(int requesterId)
         {
             var username = User.Identity?.Name?.Split('\\').LastOrDefault()?.Trim();
             var employeeId = string.IsNullOrWhiteSpace(username)
                 ? null : _contenedorTrabajo.csexsw_dibujo.usuario(username);
-            var hasEmployeeId = int.TryParse(employeeId, out var currentEmployeeId);
-            var isRequester = hasEmployeeId && request.res_id == currentEmployeeId;
-            var routing = new RmaApprovalRouting(_m10Db);
-            return RmaOrderGenerationPolicy.CanGenerateOrder(
-                !string.IsNullOrWhiteSpace(username), isRequester,
-                hasEmployeeId && routing.HasActiveRoleAssignment(currentEmployeeId, RmaRoles.CustomerServiceManager),
-                hasEmployeeId && routing.HasActiveRoleAssignment(currentEmployeeId, RmaRoles.CustomerServiceSupervisor),
-                hasEmployeeId && routing.HasActiveRoleAssignment(currentEmployeeId, RmaRoles.IT));
-        }
+            if (string.IsNullOrWhiteSpace(username) || !int.TryParse(employeeId, out var currentEmployeeId) || currentEmployeeId <= 0)
+                return false;
 
+            if (requesterId == currentEmployeeId) return true;
+
+            var routing = new RmaApprovalRouting(_m10Db);
+            return routing.HasActiveRoleAssignment(currentEmployeeId, RmaRoles.CustomerServiceManager)
+                || routing.HasActiveRoleAssignment(currentEmployeeId, RmaRoles.CustomerServiceSupervisor)
+                || routing.HasActiveRoleAssignment(currentEmployeeId, RmaRoles.IT);
+        }
         [HttpGet]
         public async Task<IActionResult> RMA_IdTo_OrderCreate(string id)
         {
@@ -3792,7 +3795,7 @@ namespace Amphenol.RMA.Controllers
                 customerServiceManagerId, hasItBypassRole, customerServiceSupervisorId);
             foreach (var rma in rmas)
             {
-                rma.CanGenerateOrderForCurrentUser = CanGenerateOrderForRequest(rma);
+                rma.CanGenerateOrderForCurrentUser = CanGenerateOrderForRequest(rma.res_id);
                 rma.CanEditTrackingNumber = hasEmployeeId
                     && (rma.res_id == currentEmployeeId || canManageOtherTrackingNumbers)
                     && rma.Status == RmaRequestStatus.Approved.ToDisplayString()
