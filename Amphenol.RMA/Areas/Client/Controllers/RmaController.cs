@@ -393,9 +393,14 @@ namespace Amphenol.RMA.Controllers
             var username = User.Identity?.Name?.Split('\\').LastOrDefault()?.Trim();
             var employeeId = string.IsNullOrWhiteSpace(username)
                 ? null : _contenedorTrabajo.csexsw_dibujo.usuario(username);
-            return RmaOrderGenerationPolicy.CanGenerateOrder(request.res_id, username, employeeId,
-                GetAssignedRoleEmployeeNumber(RmaRoles.CustomerServiceManager), HasItBypassRole(employeeId),
-                GetAssignedRoleEmployeeNumber(RmaRoles.CustomerServiceSupervisor));
+            var hasEmployeeId = int.TryParse(employeeId, out var currentEmployeeId);
+            var isRequester = hasEmployeeId && request.res_id == currentEmployeeId;
+            var routing = new RmaApprovalRouting(_m10Db);
+            return RmaOrderGenerationPolicy.CanGenerateOrder(
+                !string.IsNullOrWhiteSpace(username), isRequester,
+                hasEmployeeId && routing.HasActiveRoleAssignment(currentEmployeeId, RmaRoles.CustomerServiceManager),
+                hasEmployeeId && routing.HasActiveRoleAssignment(currentEmployeeId, RmaRoles.CustomerServiceSupervisor),
+                hasEmployeeId && routing.HasActiveRoleAssignment(currentEmployeeId, RmaRoles.IT));
         }
 
         [HttpGet]
@@ -414,7 +419,11 @@ namespace Amphenol.RMA.Controllers
                     return NotFound($"RMA with id {id} not found");
 
                 if (!CanGenerateOrderForRequest(rma))
-                    return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "Only the requester, Customer Service manager or supervisor, or an approval bypass user can generate this order." });
+                    return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "Only the requester, Customer Service manager or supervisor, or an IT user can generate this order." });
+                if (!await IsOrderGenerationReadyAsync(rma))
+                    return Conflict(new { success = false, message = "This RMA is not ready for order generation. Confirm all returned quantities have been received." });
+                if (await _500Db.OEORDHDR_SQL.AsNoTracking().AnyAsync(x => x.RmaNo.Trim() == rma.turno.Trim()))
+                    return Conflict(new { success = false, message = "An order has already been generated for this RMA." });
 
                 var humres = _m10Db.humres.FirstOrDefault(s => s.res_id == rma.res_id);
                 if (humres == null)
@@ -456,7 +465,11 @@ namespace Amphenol.RMA.Controllers
                 if (rma == null)
                     return NotFound(new { success = false, message = "RMA request not found." });
                 if (!CanGenerateOrderForRequest(rma))
-                    return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "Only the requester, Customer Service manager or supervisor, or an approval bypass user can generate this order." });
+                    return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "Only the requester, Customer Service manager or supervisor, or an IT user can generate this order." });
+                if (!await IsOrderGenerationReadyAsync(rma))
+                    return Conflict(new { success = false, message = "This RMA is not ready for order generation. Confirm all returned quantities have been received." });
+                if (await _500Db.OEORDHDR_SQL.AsNoTracking().AnyAsync(x => x.RmaNo.Trim() == rma.turno.Trim()))
+                    return Conflict(new { success = false, message = "An order has already been generated for this RMA." });
 
                 using var conn = _500Db.Database.GetDbConnection();
                 await conn.OpenAsync();
@@ -3779,9 +3792,7 @@ namespace Amphenol.RMA.Controllers
                 customerServiceManagerId, hasItBypassRole, customerServiceSupervisorId);
             foreach (var rma in rmas)
             {
-                rma.CanGenerateOrderForCurrentUser = RmaOrderGenerationPolicy.CanGenerateOrder(
-                    rma.res_id, User.Identity?.Name?.Split('\\').LastOrDefault(), usuario,
-                    customerServiceManagerId, hasItBypassRole, customerServiceSupervisorId);
+                rma.CanGenerateOrderForCurrentUser = CanGenerateOrderForRequest(rma);
                 rma.CanEditTrackingNumber = hasEmployeeId
                     && (rma.res_id == currentEmployeeId || canManageOtherTrackingNumbers)
                     && rma.Status == RmaRequestStatus.Approved.ToDisplayString()
@@ -4001,7 +4012,8 @@ namespace Amphenol.RMA.Controllers
 
         private async Task<bool> IsOrderGenerationReadyAsync(CSEXSW_Rma rma)
         {
-            if (rma.Status != RmaRequestStatus.Approved.ToDisplayString()) return false;
+            if (rma.Status != RmaRequestStatus.Approved.ToDisplayString()
+                || rma.Sumbit != RmaSubmitStatus.Submitted.ToDisplayString()) return false;
             var rmaNumber = rma.turno?.Trim();
             if (string.IsNullOrWhiteSpace(rmaNumber)) return false;
             if (await _500Db.OEORDHDR_SQL.AsNoTracking().AnyAsync(x => x.RmaNo.Trim() == rmaNumber))
@@ -4170,7 +4182,7 @@ namespace Amphenol.RMA.Controllers
                     return Json(new { message = "Could not find record", orderNumber = "", wasSuccessful = false });
                 }
                 if (!CanGenerateOrderForRequest(rma))
-                    return StatusCode(StatusCodes.Status403Forbidden, new { wasSuccessful = false, message = "Only the requester, Customer Service manager or supervisor, or an approval bypass user can generate this order." });
+                    return StatusCode(StatusCodes.Status403Forbidden, new { wasSuccessful = false, message = "Only the requester, Customer Service manager or supervisor, or an IT user can generate this order." });
                 var rmano = rma.turno;
 
                 var existingOrder = _500Db.OEORDHDR_SQL

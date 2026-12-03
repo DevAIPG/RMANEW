@@ -194,7 +194,8 @@ function cargarDatatableRma() {
                                         </button>` : '';
 
                                     const canGenerateOrder = row.canGenerateOrderForCurrentUser === true;
-                                    const canClickGenerateOrder = row.canGenerateOrder && canGenerateOrder && !hasOrder;
+                                    const isOrderGenerationReady = row.canGenerateOrder === true && row.status === "Approved" && row.sumbit === "Submitted";
+                                    const canClickGenerateOrder = isOrderGenerationReady && canGenerateOrder && !hasOrder;
                                     const awaitingOrderGeneration = row.canGenerateOrder && !canGenerateOrder && !hasOrder;
 
                                     const generateOrderButtonColor = hasOrder ? 'btn-success' : awaitingOrderGeneration || !row.canGenerateOrder ? 'btn-warning' : 'btn-primary';
@@ -213,15 +214,18 @@ function cargarDatatableRma() {
                                     </a>` : '';
 
 
+                                    const generateOrderButton = canGenerateOrder && isOrderGenerationReady ? `
+                                        <button type="button" class="btn ${generateOrderButtonColor} btn-sm action-btn d-flex align-items-center justify-content-center gap-1" id="btncreateorder"
+                                            ${generateOrderButtonModal} data-id="${row.id}" data-bs-toggle="tooltip" data-bs-placement="right" title="${generateOrderButtonTitle}">
+                                            <i class="fa ${generateOrderButtonIcon}"></i>
+                                        </button>` : '';
+
                                     return `
                                     <div class="d-flex gap-1">
                                         ${viewButton}
                                         ${complaintButton}
                                         ${trackingButton}
-                                        <button type="button" class="btn ${generateOrderButtonColor} btn-sm action-btn d-flex align-items-center justify-content-center gap-1" id="btncreateorder"
-                                            ${generateOrderButtonModal} data-id="${row.id}" data-bs-toggle="tooltip" data-bs-placement="right" title="${generateOrderButtonTitle}">
-                                            <i class="fa ${generateOrderButtonIcon}"></i>
-                                        </button>
+                                        ${generateOrderButton}
                                         ${documentButton}
                                     </div>`;
                                 }
