@@ -19,6 +19,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SignalRChat.Hubs;
 using System;
+using Amphenol.RMA.Services.Tracking;
 
 namespace Amphenol.RMA
 {
@@ -82,6 +83,13 @@ namespace Amphenol.RMA
             services.AddScoped<IEmailService, EmailService>();
             services.AddScoped<ReportService>();
             services.AddScoped<StoreProcedures>();
+
+            //Tracking service
+            services.Configure<ShipmentTrackingOptions>(Configuration.GetSection("ShipmentTrackingApi"));
+            services.AddHttpClient<ITrackingService, TrackingService>(client =>
+            {
+                client.BaseAddress = new Uri("https://api.shipmenttrackingapi.com/");
+            });
         }
 
 
