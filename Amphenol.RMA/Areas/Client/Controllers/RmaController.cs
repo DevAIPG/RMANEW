@@ -3875,14 +3875,18 @@ namespace Amphenol.RMA.Controllers
                 .Where(x => x.RmaId == rma.Id
                     && x.AttachmentType == CSEXSW_Attachmentrma.ProofOfDeliveryAttachmentType)
                 .ToListAsync();
+            var previousTrackingNumber = rma.TrackingNumber?.Trim();
             var attachmentsToRemove = proofAttachments
                 .Where(x => removedProofAttachmentIds.Contains(x.Id))
                 .ToList();
+            var addedProofFiles = proofFiles.Where(x => x.Length > 0).ToList();
+            var trackingChanged = !string.Equals(previousTrackingNumber, normalizedTrackingNumber, StringComparison.Ordinal);
+            var proofChanged = addedProofFiles.Count > 0 || attachmentsToRemove.Count > 0;
             var directory = Path.Combine(rootE, "RMA", rma.Rmarequest.Trim(), "Attachments");
             var createdFiles = new List<string>();
             try
             {
-                foreach (var file in proofFiles.Where(x => x.Length > 0))
+                foreach (var file in addedProofFiles)
                 {
                     Directory.CreateDirectory(directory);
                     var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
@@ -3916,6 +3920,82 @@ namespace Amphenol.RMA.Controllers
             {
                 var path = Path.Combine(directory, attachment.Documento);
                 if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            }
+
+            if (trackingChanged || proofChanged)
+            {
+                var routing = new RmaApprovalRouting(_m10Db);
+                Approver recipient;
+                try
+                {
+                    recipient = routing.GetApprover(RmaRoles.QualityManager, rma.Wherebuilt);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    _logger.LogWarning(ex,
+                        "No active QM assignment for build location {BuildLocation}; routing RMA update notification to PM. Request={Request}",
+                        rma.Wherebuilt, rma.Rmarequest);
+                    try
+                    {
+                        recipient = routing.GetApprover(RmaRoles.PlantManager, rma.Wherebuilt);
+                    }
+                    catch (InvalidOperationException pmException)
+                    {
+                        _logger.LogError(pmException,
+                            "No active QM or PM assignment for build location {BuildLocation}. RMA update notification was not sent. Request={Request}",
+                            rma.Wherebuilt, rma.Rmarequest);
+                        return Json(new { success = true, message = "Tracking number and proof of delivery saved, but no QM or PM recipient is configured for the build location." });
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(recipient.Email))
+                {
+                    var changeRows = new List<string>();
+                    if (trackingChanged)
+                        changeRows.Add($"""
+                            <tr>
+                                <td style="padding:12px 14px;border-bottom:1px solid #e5edf5;color:#526579;font-size:14px;width:34%;">Return tracking</td>
+                                <td style="padding:12px 14px;border-bottom:1px solid #e5edf5;color:#17324d;font-size:15px;font-weight:700;">{System.Net.WebUtility.HtmlEncode(normalizedTrackingNumber)}</td>
+                            </tr>
+                            """);
+                    if (proofChanged)
+                    {
+                        var addedNames = addedProofFiles.Select(x => System.Net.WebUtility.HtmlEncode(Path.GetFileName(x.FileName).Trim()));
+                        var removedNames = attachmentsToRemove.Select(x => System.Net.WebUtility.HtmlEncode(x.DisplayName ?? x.Documento));
+                        var details = addedNames.Concat(removedNames).ToList();
+                        var proofSummary = details.Count == 0
+                            ? "Proof of delivery files were updated."
+                            : string.Join("<br>", details);
+                        changeRows.Add($"""
+                            <tr>
+                                <td style="padding:12px 14px;color:#526579;font-size:14px;vertical-align:top;">Proof of delivery</td>
+                                <td style="padding:12px 14px;color:#17324d;font-size:14px;line-height:1.6;">{proofSummary}</td>
+                            </tr>
+                            """);
+                    }
+
+                    await _emailService.SendInternalNotification(
+                        $"RMA {rma.Rmarequest} | Shipping information updated",
+                        "Shipping information updated",
+                        $"RMA #{System.Net.WebUtility.HtmlEncode(rma.Rmarequest)}",
+                        $"""
+                        <p style="margin:0 0 18px;color:#526579;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;">
+                            The return shipment details for this RMA have been updated:
+                        </p>
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dce7f1;border-radius:6px;border-collapse:separate;background-color:#f8fbfe;">
+                            {string.Join("", changeRows)}
+                        </table>
+                        <p style="margin:18px 0 0;color:#718096;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;">
+                            This is an automated update from the RMA system.
+                        </p>
+                        """,
+                        new EmailAddress(recipient.Email));
+                }
+                else
+                {
+                    _logger.LogWarning("QM/PM assignment {RecipientId} has no email. RMA update notification was not sent. Request={Request}",
+                        recipient.Id, rma.Rmarequest);
+                }
             }
 
             return Json(new { success = true, message = "Tracking number and proof of delivery saved." });

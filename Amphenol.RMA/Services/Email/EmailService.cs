@@ -27,11 +27,37 @@ namespace Amphenol.RMA.Services.Email
         public Task SendApproveNotification(string title, string subtitle, string message, IReadOnlyCollection<EmailAddress> recipients, EmailAttachment attachment, CancellationToken cancellationToken = default);
         public Task SendRejectNotification(string title, string subtitle, string message, EmailAddress recipient, CancellationToken cancellationToken = default);
         public Task SendCustomerNotification(string title, string subtitle, string message, EmailAddress recipient, EmailAttachment attachment, CancellationToken cancellationToken = default);
+        public Task SendInternalNotification(string subject, string title, string subtitle, string message, EmailAddress recipient, CancellationToken cancellationToken = default);
     }
     internal class EmailService(IMailSender mailSender, IEmailTemplateRenderer templateRenderer,
         ILogger<EmailService> logger, IConfiguration configuration) : IEmailService
     {
         private readonly string notificationTemplatePath = "/Views/Shared/_EmailInternalNotification.cshtml";
+        public async Task SendInternalNotification(string subject, string title, string subtitle, string message, EmailAddress recipient, CancellationToken cancellationToken = default)
+        {
+            if (SuppressTestDelivery("InternalNotification", subtitle)) return;
+            try
+            {
+                var deliveryRecipient = GetDebugRecipient() ?? recipient;
+                var htmlMessage = await templateRenderer.RenderAsync(notificationTemplatePath, new InternalEmailNotificationViewModel
+                {
+                    Title = title,
+                    Subtitle = subtitle,
+                    Message = message,
+                });
+                var emailMessage = EmailMessage.Create(subject: subject, htmlBody: htmlMessage);
+                emailMessage.To.Add(deliveryRecipient);
+                await mailSender.SendAsync(emailMessage, cancellationToken);
+                logger.LogInformation("RMA email sent successfully. Type={EmailType}, Recipient={Recipient}, Rma={Rma}",
+                    "InternalNotification", deliveryRecipient?.ToString(), subtitle);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "RMA email failed. Type={EmailType}, Recipient={Recipient}, Rma={Rma}",
+                    "InternalNotification", recipient?.ToString(), subtitle);
+            }
+        }
+
         public async Task SendApprovalRequestNotification(string title, string subtitle, string message, EmailAddress recipient, CancellationToken cancellationToken = default)
         {
             if (SuppressTestDelivery("ApprovalRequest", subtitle)) return;
