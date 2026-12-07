@@ -11,6 +11,7 @@ namespace Amphenol.RMA.Models.Constants
         public const string BusinessUnitDirector = "BusinessUnitDirector";
         public const string Controller = "Controller";
         public const string CustomerServiceManager = "CustomerServiceManager";
+        public const string CustomerServiceRepresentative = "CustomerServiceRepresentative";
         public const string CustomerServiceSupervisor = "CustomerServiceSupervisor";
         public const string DistributionManager = "DistributionManager";
         public const string GeneralManager = "GeneralManager";
