@@ -41,7 +41,12 @@ namespace Amphenol.RMA.Services.Tracking
 
             response.EnsureSuccessStatusCode();
 
-            return await response.Content.ReadFromJsonAsync<TrackingResult>(cancellationToken);
+            var trackingResponse = await response.Content.ReadFromJsonAsync<TrackingResponse>(cancellationToken);
+            var results = trackingResponse?.Data?.Results;
+            if (trackingResponse?.Success != true || results is null || results.Count == 0)
+                throw new HttpRequestException("The tracking provider returned no shipment result.");
+
+            return results[0];
         }
     }
 }

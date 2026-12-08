@@ -4754,6 +4754,11 @@ $(document).on('click', '.btn-rma-tracking', function () {
     $('#trackingNumberForm').removeData('submitted');
     $('#saveTrackingNumberButton').prop('disabled', false).text('Save tracking number');
     $('#trackingNumberModal').modal('show');
+    $('#trackingCarrierLabel').text('');
+    showShipmentTrackingMessage($('#trackingNumberShipmentPanel'), 'Enter a tracking number to view carrier updates.');
+    if (decodeURIComponent(encodedTrackingNumber).trim()) {
+        loadShipmentTracking(button.data('id'), decodeURIComponent(encodedTrackingNumber), $('#trackingNumberShipmentPanel'), $('#trackingCarrierLabel'));
+    }
 
     $.getJSON('/Client/rma/GetTrackingProofAttachments', { requestId: button.data('id') })
         .done(function (result) {
@@ -4768,6 +4773,73 @@ $(document).on('click', '.btn-rma-tracking', function () {
         .fail(function () {
             $('#trackingNumberError').text('Unable to load existing proof of delivery files.');
         });
+});
+
+function showShipmentTrackingMessage(panel, message, isError) {
+    panel.attr('aria-busy', 'false').empty().append(
+        $('<div>', { class: `shipment-tracking-message${isError ? ' text-danger' : ''}`, text: message })
+    );
+}
+
+function loadShipmentTracking(requestId, trackingNumber, panel, carrierLabel) {
+    const number = String(trackingNumber || '').trim();
+    if (!number) {
+        showShipmentTrackingMessage(panel, 'Enter a tracking number to view carrier updates.');
+        return;
+    }
+
+    panel.attr('aria-busy', 'true').empty().append(
+        $('<div>', { class: 'shipment-tracking-message' }).append(
+            $('<span>', { class: 'spinner-border spinner-border-sm me-2', role: 'status' }), 'Checking carrier for updates…'
+        )
+    );
+    $.getJSON('/Client/rma/GetShipmentTracking', { requestId: requestId, trackingNumber: number })
+        .done(function (payload) {
+            const shipment = payload.tracking || {};
+            const carrier = payload.carrier === 'ups' ? 'UPS' : 'FedEx';
+            const trackingUrl = payload.carrier === 'ups'
+                ? `https://www.ups.com/track?tracknum=${encodeURIComponent(number)}`
+                : `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(number)}`;
+            if (carrierLabel?.length) carrierLabel.text(`${carrier} tracking`);
+
+            const header = $('<div>', { class: 'shipment-tracking-head d-flex flex-wrap justify-content-between align-items-center gap-2' });
+            const summary = $('<div>').append(
+                $('<div>', { class: 'small text-muted', text: `${carrier} · ${shipment.trackingNumber || number}` }),
+                $('<div>', { class: 'shipment-tracking-status', text: shipment.status || 'Tracking information received' })
+            );
+            const carrierLink = $('<a>', { class: 'btn btn-sm btn-outline-secondary', href: trackingUrl, target: '_blank', rel: 'noopener noreferrer', text: `View on ${carrier}` });
+            header.append(summary, carrierLink);
+            panel.attr('aria-busy', 'false').empty().append(header);
+
+            const events = Array.isArray(shipment.events) ? shipment.events.slice().sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)) : [];
+            if (!events.length) {
+                panel.append($('<div>', { class: 'shipment-tracking-message', text: 'The carrier has not posted scan events yet.' }));
+                return;
+            }
+
+            const timeline = $('<ol>', { class: 'shipment-tracking-events' });
+            events.forEach(function (event) {
+                const timestamp = event.timestamp ? new Date(event.timestamp) : null;
+                const dateLabel = timestamp && !Number.isNaN(timestamp.getTime())
+                    ? timestamp.toLocaleString()
+                    : '';
+                const metaParts = [dateLabel, event.location].filter(Boolean);
+                const item = $('<li>', { class: 'shipment-tracking-event' }).append(
+                    $('<div>', { class: 'shipment-tracking-event-title', text: event.status || 'Shipment update' }),
+                    $('<div>', { class: 'mt-1', text: event.description || '' })
+                );
+                if (metaParts.length) item.append($('<div>', { class: 'shipment-tracking-event-meta mt-1', text: metaParts.join(' · ') }));
+                timeline.append(item);
+            });
+            panel.append(timeline);
+        })
+        .fail(function (xhr) {
+            showShipmentTrackingMessage(panel, xhr.responseJSON?.message || 'Unable to load carrier tracking updates.', true);
+        });
+}
+
+$(document).on('click', '#lookupShipmentTracking', function () {
+    loadShipmentTracking($('#trackingRequestId').val(), $('#trackingNumberInput').val(), $('#trackingNumberShipmentPanel'), $('#trackingCarrierLabel'));
 });
 
 $(document).on('click', '.remove-proof-attachment', function () {
@@ -4798,6 +4870,8 @@ $(document).on('click', '.rma-delivery-proof-link', function () {
     $('#deliveryProofEmpty').addClass('d-none');
     $('#deliveryProofFileList').empty();
     $('#deliveryProofModal').modal('show');
+    showShipmentTrackingMessage($('#deliveryProofShipmentPanel'), 'Checking carrier for updates…');
+    loadShipmentTracking(requestId, trackingNumber, $('#deliveryProofShipmentPanel'));
 
     $.getJSON('/Client/rma/GetDeliveryProof', { requestId: requestId })
         .done(function (result) {

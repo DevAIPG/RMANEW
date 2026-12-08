@@ -8,6 +8,8 @@ using Amphenol.RMA.Models.Enumerations;
 using Amphenol.RMA.Models.ModelsM10;
 using Amphenol.RMA.Models.ViewModels;
 using Amphenol.RMA.Services.Email;
+using Amphenol.RMA.Services.Tracking;
+using Amphenol.RMA.Models.Services.Tracking;
 using Amphenol.RMA.Services.Email.Templates;
 using Amphenol.RMA.Services.Reports;
 using Amphenol.RMA.Utilidades;
@@ -41,6 +43,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using TableStyles = OfficeOpenXml.Table.TableStyles;
 
@@ -71,6 +75,7 @@ namespace Amphenol.RMA.Controllers
         private const string ApprovalStateChangedMessage = "This request status changed before your decision was processed. Refresh the approval list and check its current status.";
         //const string rootEC = @"E:\CSFiles\";
         private readonly ReportService _reportService;
+        private readonly ITrackingService _trackingService;
 
         private Approver _autoApprover = new()
         {
@@ -85,7 +90,8 @@ namespace Amphenol.RMA.Controllers
                              DbContext500 db500, IWebHostEnvironment hostingEnvironmen,
                              IHttpContextAccessor httpContextAccessor, IEmailService emailService,
                              ReportService reportService,
-                             ILogger<RmaController> logger)
+                             ILogger<RmaController> logger,
+                             ITrackingService trackingService)
         {
             _contenedorTrabajo = contenedorTrabajo;
             _m10Db = m10Db;
@@ -97,6 +103,7 @@ namespace Amphenol.RMA.Controllers
             _emailService = emailService;
             _logger = logger;
             _reportService = reportService;
+            _trackingService = trackingService;
         }
         public IConfiguration Configuration { get; }
         private int GetAssignedRoleEmployeeNumber(string roleTitle) =>
@@ -3999,6 +4006,58 @@ namespace Amphenol.RMA.Controllers
             }
 
             return Json(new { success = true, message = "Tracking number and proof of delivery saved." });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetShipmentTracking(int requestId, string? trackingNumber, CancellationToken cancellationToken)
+        {
+            if (requestId <= 0) return BadRequest(new { message = "The RMA request is invalid." });
+
+            var rma = await _m10Db.CSEXSW_Rma.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == requestId, cancellationToken);
+            if (rma is null) return NotFound();
+            if (rma.Status != RmaRequestStatus.Approved.ToDisplayString()
+                || rma.Sumbit != RmaSubmitStatus.Submitted.ToDisplayString())
+                return StatusCode(StatusCodes.Status403Forbidden);
+
+            var numberToTrack = string.IsNullOrWhiteSpace(trackingNumber)
+                ? rma.TrackingNumber?.Trim() ?? string.Empty
+                : trackingNumber.Trim();
+            if (string.IsNullOrWhiteSpace(numberToTrack) || numberToTrack.Length > 100 || numberToTrack == "-")
+                return BadRequest(new { message = "Enter a valid tracking number." });
+
+            var carrier = rma.Wherebuilt?.Trim().ToUpperInvariant() switch
+            {
+                "ENDICOTT" => Carrier.UPS,
+                "NOGALES" or "MESA" => Carrier.FedEx,
+                _ => (Carrier?)null
+            };
+            if (carrier is null)
+                return BadRequest(new { message = "The carrier could not be determined for this build location." });
+
+            try
+            {
+                var result = await _trackingService.TrackShipmentAsync(
+                    numberToTrack, carrier.Value, cancellationToken);
+                return Json(new
+                {
+                    carrier = carrier.Value.ToDisplayString(),
+                    requestNumber = rma.Rmarequest,
+                    tracking = result
+                });
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogWarning(ex, "Shipment tracking lookup failed for RMA request {RequestId}.", requestId);
+                return StatusCode(StatusCodes.Status502BadGateway,
+                    new { message = "The carrier could not return tracking information right now. Please try again." });
+            }
+            catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning(ex, "Shipment tracking lookup timed out for RMA request {RequestId}.", requestId);
+                return StatusCode(StatusCodes.Status504GatewayTimeout,
+                    new { message = "The carrier tracking request timed out. Please try again." });
+            }
         }
 
         [HttpGet]

@@ -134,6 +134,22 @@
     .rma-tracking-cell {
         width: 190px;
     }
+    .shipment-tracking-card {
+        border: 1px solid #dce5ef;
+        border-radius: 12px;
+        background: #f8fafc;
+        overflow: hidden;
+    }
+    .shipment-tracking-head { padding: 16px 18px; background: #f1f5f9; border-bottom: 1px solid #dce5ef; }
+    .shipment-tracking-status { color: #16324f; font-size: 1.05rem; font-weight: 700; }
+    .shipment-tracking-events { list-style: none; margin: 0; padding: 8px 18px 12px 28px; }
+    .shipment-tracking-event { position: relative; padding: 12px 0 12px 22px; border-left: 2px solid #cbd5e1; }
+    .shipment-tracking-event::before { content: ""; position: absolute; left: -7px; top: 17px; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; background: #94a3b8; box-shadow: 0 0 0 1px #94a3b8; }
+    .shipment-tracking-event:first-child::before { background: #2563eb; box-shadow: 0 0 0 1px #2563eb; }
+    .shipment-tracking-event:last-child { border-left-color: transparent; }
+    .shipment-tracking-event-title { color: #1e293b; font-weight: 600; }
+    .shipment-tracking-event-meta { color: #64748b; font-size: .82rem; }
+    .shipment-tracking-message { padding: 14px 18px; color: #64748b; }
 
     .rma-delivery-proof-link {
         white-space: nowrap;
@@ -255,7 +271,7 @@
 </div>
 
 <div class="modal fade" id="trackingNumberModal" tabindex="-1" aria-labelledby="trackingNumberModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <form id="trackingNumberForm" class="modal-content" asp-area="Client" asp-controller="Rma" asp-action="SaveTrackingNumber" method="post" enctype="multipart/form-data">
             @Html.AntiForgeryToken()
             <input id="trackingRequestId" type="hidden" name="requestId" />
@@ -267,6 +283,13 @@
                 <p class="mb-3">RMA request <strong id="trackingRequestNumber"></strong></p>
                 <label for="trackingNumberInput" class="form-label">Tracking number</label>
                 <input id="trackingNumberInput" name="trackingNumber" type="text" class="form-control" maxlength="100" autocomplete="off" required />
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <span id="trackingCarrierLabel" class="small text-muted"></span>
+                    <button id="lookupShipmentTracking" type="button" class="btn btn-sm btn-outline-primary">Track package</button>
+                </div>
+                <div id="trackingNumberShipmentPanel" class="shipment-tracking-card mt-3" aria-live="polite" aria-busy="false">
+                    <div class="shipment-tracking-message">Enter a tracking number to view carrier updates.</div>
+                </div>
                 <div class="mt-4">
                     <label for="proofOfDeliveryFiles" class="form-label">Proof of delivery</label>
                     <input id="proofOfDeliveryFiles" name="proofFiles" type="file" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff" multiple />
@@ -284,7 +307,7 @@
 </div>
 
 <div class="modal fade" id="deliveryProofModal" tabindex="-1" aria-labelledby="deliveryProofModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="deliveryProofModalLabel">Proof of delivery</h5>
@@ -300,6 +323,9 @@
                     </button>
                 </div>
                 <small id="deliveryProofTrackingCopyStatus" class="d-block mb-3" role="status" aria-live="polite"></small>
+                <div id="deliveryProofShipmentPanel" class="shipment-tracking-card mb-3" aria-live="polite" aria-busy="false">
+                    <div class="shipment-tracking-message">Loading carrier updates…</div>
+                </div>
                 <div id="deliveryProofFileList" class="list-group"></div>
                 <p id="deliveryProofEmpty" class="text-muted mb-0 d-none">No proof of delivery has been uploaded.</p>
                 <div id="deliveryProofError" class="text-danger small mt-2" role="alert"></div>
