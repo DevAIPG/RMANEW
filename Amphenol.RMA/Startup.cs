@@ -85,6 +85,7 @@ namespace Amphenol.RMA
             services.AddScoped<StoreProcedures>();
 
             //Tracking service
+            services.AddMemoryCache();
             services.Configure<ShipmentTrackingOptions>(Configuration.GetSection("ShipmentTrackingApi"));
             services.AddHttpClient<ITrackingService, TrackingService>(client =>
             {

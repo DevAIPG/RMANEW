@@ -4804,6 +4804,10 @@ function loadShipmentTracking(requestId, trackingNumber, panel, carrierLabel) {
         return;
     }
 
+    const lookupKey = `${requestId}:${number.toUpperCase()}`;
+    if (panel.data('shipmentTrackingKey') === lookupKey && panel.data('shipmentTrackingInFlight')) return;
+    panel.data('shipmentTrackingKey', lookupKey).data('shipmentTrackingInFlight', true);
+
     panel.attr('aria-busy', 'true').empty().append(
         $('<div>', { class: 'shipment-tracking-message' }).append(
             $('<span>', { class: 'spinner-border spinner-border-sm me-2', role: 'status' }), 'Checking carrier for updates…'
@@ -4811,6 +4815,8 @@ function loadShipmentTracking(requestId, trackingNumber, panel, carrierLabel) {
     );
     $.getJSON('/Client/rma/GetShipmentTracking', { requestId: requestId, trackingNumber: number })
         .done(function (payload) {
+            if (panel.data('shipmentTrackingKey') !== lookupKey) return;
+            panel.data('shipmentTrackingInFlight', false);
             const shipment = payload.tracking || {};
             const carrier = payload.carrier === 'ups' ? 'UPS' : 'FedEx';
             const statusLabel = normalizeShipmentStatus(shipment.status);
@@ -4829,6 +4835,8 @@ function loadShipmentTracking(requestId, trackingNumber, panel, carrierLabel) {
             panel.attr('aria-busy', 'false').empty().append(header);
         })
         .fail(function (xhr) {
+            if (panel.data('shipmentTrackingKey') !== lookupKey) return;
+            panel.data('shipmentTrackingInFlight', false);
             showShipmentTrackingMessage(panel, xhr.responseJSON?.message || 'Tracking is not available at the moment.', true);
         });
 }

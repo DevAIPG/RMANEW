@@ -1,5 +1,6 @@
 ﻿using Amphenol.RMA.Models.Enumerations;
 using Amphenol.RMA.Models.Services.Tracking;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using System;
 using System.Net.Http;
@@ -18,16 +19,21 @@ namespace Amphenol.RMA.Services.Tracking
     {
         public required string ApiKey { get; init; }
     }
-    internal class TrackingService(HttpClient httpClient, IOptions<ShipmentTrackingOptions> options) : ITrackingService
+    internal class TrackingService(HttpClient httpClient, IOptions<ShipmentTrackingOptions> options, IMemoryCache cache) : ITrackingService
     {
         public async Task<TrackingResult> TrackShipmentAsync(string trackingNumber, Carrier carrier, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(trackingNumber);
 
+            var normalizedTrackingNumber = trackingNumber.Trim();
+            var cacheKey = $"shipment-tracking:{carrier}:{normalizedTrackingNumber.ToUpperInvariant()}";
+            if (cache.TryGetValue(cacheKey, out TrackingResult cachedResult))
+                return cachedResult;
+
             var requestBody = new
             {
                 carrier = carrier.ToDisplayString(),
-                trackingNumbers = new[] { trackingNumber }
+                trackingNumbers = new[] { normalizedTrackingNumber }
             };
 
             using var request = new HttpRequestMessage(HttpMethod.Post, "v1/track")
@@ -46,7 +52,9 @@ namespace Amphenol.RMA.Services.Tracking
             if (trackingResponse?.Success != true || results is null || results.Count == 0)
                 throw new HttpRequestException("The tracking provider returned no shipment result.");
 
-            return results[0];
+            var result = results[0];
+            cache.Set(cacheKey, result, TimeSpan.FromMinutes(15));
+            return result;
         }
     }
 }
