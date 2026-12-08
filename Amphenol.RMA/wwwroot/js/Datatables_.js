@@ -4781,6 +4781,22 @@ function showShipmentTrackingMessage(panel, message, isError) {
     );
 }
 
+function normalizeShipmentStatus(status) {
+    const key = String(status || 'unknown').trim().toLowerCase().replace(/[\s-]+/g, '_');
+    const labels = {
+        pending: 'Pending',
+        in_transit: 'In Transit',
+        out_for_delivery: 'Out For Delivery',
+        delivered: 'Delivered',
+        failed: 'Failed',
+        returned: 'Returned',
+        cancelled: 'Cancelled',
+        lost: 'Lost',
+        unknown: 'Unknown'
+    };
+    return labels[key] || 'Unknown';
+}
+
 function loadShipmentTracking(requestId, trackingNumber, panel, carrierLabel) {
     const number = String(trackingNumber || '').trim();
     if (!number) {
@@ -4797,6 +4813,7 @@ function loadShipmentTracking(requestId, trackingNumber, panel, carrierLabel) {
         .done(function (payload) {
             const shipment = payload.tracking || {};
             const carrier = payload.carrier === 'ups' ? 'UPS' : 'FedEx';
+            const statusLabel = normalizeShipmentStatus(shipment.status);
             const trackingUrl = payload.carrier === 'ups'
                 ? `https://www.ups.com/track?tracknum=${encodeURIComponent(number)}`
                 : `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(number)}`;
@@ -4805,33 +4822,11 @@ function loadShipmentTracking(requestId, trackingNumber, panel, carrierLabel) {
             const header = $('<div>', { class: 'shipment-tracking-head d-flex flex-wrap justify-content-between align-items-center gap-2' });
             const summary = $('<div>').append(
                 $('<div>', { class: 'small text-muted', text: `${carrier} · ${shipment.trackingNumber || number}` }),
-                $('<div>', { class: 'shipment-tracking-status', text: shipment.status || 'Tracking information received' })
+                $('<div>', { class: 'shipment-tracking-status', text: statusLabel })
             );
             const carrierLink = $('<a>', { class: 'btn btn-sm btn-outline-secondary', href: trackingUrl, target: '_blank', rel: 'noopener noreferrer', text: `View on ${carrier}` });
             header.append(summary, carrierLink);
             panel.attr('aria-busy', 'false').empty().append(header);
-
-            const events = Array.isArray(shipment.events) ? shipment.events.slice().sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)) : [];
-            if (!events.length) {
-                panel.append($('<div>', { class: 'shipment-tracking-message', text: 'The carrier has not posted scan events yet.' }));
-                return;
-            }
-
-            const timeline = $('<ol>', { class: 'shipment-tracking-events' });
-            events.forEach(function (event) {
-                const timestamp = event.timestamp ? new Date(event.timestamp) : null;
-                const dateLabel = timestamp && !Number.isNaN(timestamp.getTime())
-                    ? timestamp.toLocaleString()
-                    : '';
-                const metaParts = [dateLabel, event.location].filter(Boolean);
-                const item = $('<li>', { class: 'shipment-tracking-event' }).append(
-                    $('<div>', { class: 'shipment-tracking-event-title', text: event.status || 'Shipment update' }),
-                    $('<div>', { class: 'mt-1', text: event.description || '' })
-                );
-                if (metaParts.length) item.append($('<div>', { class: 'shipment-tracking-event-meta mt-1', text: metaParts.join(' · ') }));
-                timeline.append(item);
-            });
-            panel.append(timeline);
         })
         .fail(function (xhr) {
             showShipmentTrackingMessage(panel, xhr.responseJSON?.message || 'Unable to load carrier tracking updates.', true);
