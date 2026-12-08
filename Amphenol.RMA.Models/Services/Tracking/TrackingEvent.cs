@@ -1,4 +1,6 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -8,9 +10,9 @@ namespace Amphenol.RMA.Models.Services.Tracking
 {
     public class TrackingEvent
     {
-        public DateTimeOffset Timestamp { get; init; }
-        public string Status { get; init; } = string.Empty;
-        public string Description { get; init; } = string.Empty;
-        public string Location { get; init; } = string.Empty;
+        public DateTimeOffset? Timestamp { get; init; }
+        public string? Status { get; init; }
+        public string? Description { get; init; }
+        public string? Location { get; init; }
     }
 }

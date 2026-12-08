@@ -1,4 +1,6 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -8,7 +10,7 @@ namespace Amphenol.RMA.Models.Services.Tracking
 {
     public class TrackingResponse
     {
-        public bool Success { get; init; }
+        public bool? Success { get; init; }
         public TrackingData? Data { get; init; }
     }
 }
