@@ -109,7 +109,9 @@ namespace Amphenol.RMA.Controllers
                          data.cus_no,
                          data.cus_name,
                          data.curr_cd,
-                         rateExchange = f.RateExchange == null ? _defaultExchangeRate : f.RateExchange
+                         rateExchange = f == null
+                             ? _defaultExchangeRate
+                             : ((double?)f.RateExchange ?? _defaultExchangeRate)
                      }).ToList();
 
 
