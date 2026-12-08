@@ -98,24 +98,38 @@ namespace Amphenol.RMA.Controllers
 
         public IActionResult GetAllA()
         {
-            var q = (from data in _context2.arcusfil_sql
-                     from f in _context2.Rate.Where(a => a.DateL == _context2.Rate.Max(a => a.DateL))
+            var customers = _context2.arcusfil_sql
+                .AsNoTracking()
+                .Select(data => new
+                {
+                    cus_no = data.cus_no ?? string.Empty,
+                    cus_name = data.cus_name ?? string.Empty,
+                    curr_cd = data.curr_cd ?? string.Empty
+                })
+                .ToList();
 
-                        .Where(f => f.SourceCurrency == data.curr_cd)
-                        .DefaultIfEmpty()
+            var latestRateDate = _context2.Rate.Max(rate => rate.DateL);
+            var latestRates = _context2.Rate
+                .AsNoTracking()
+                .Where(rate => rate.DateL == latestRateDate)
+                .Select(rate => new
+                {
+                    SourceCurrency = rate.SourceCurrency ?? string.Empty,
+                    RateExchange = (double?)rate.RateExchange
+                })
+                .ToList();
 
-                     select new
-                     {
-                         data.cus_no,
-                         data.cus_name,
-                         data.curr_cd,
-                         rateExchange = f == null
-                             ? _defaultExchangeRate
-                             : ((double?)f.RateExchange ?? _defaultExchangeRate)
-                     }).ToList();
-
-
-
+            var q = from customer in customers
+                    join rate in latestRates
+                        on customer.curr_cd equals rate.SourceCurrency into customerRates
+                    from rate in customerRates.DefaultIfEmpty()
+                    select new
+                    {
+                        customer.cus_no,
+                        customer.cus_name,
+                        customer.curr_cd,
+                        rateExchange = rate?.RateExchange ?? _defaultExchangeRate
+                    };
 
             return Json(new { data = q.OrderBy(a => a.cus_no) });
         }
