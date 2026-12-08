@@ -105,7 +105,7 @@ function OnCreateOrderClicked(id) {
             $("#createOrderMessage").html(
                 hasOrder
                     ? `Order #<b>${data.orderNumber}</b> has already been generated for this RMA Request`
-                    : "Do you want to create a new re-shipment / credit order?"
+                    : "Do you want to create a new replacement order?"
             );
 
             const options = hasOrder

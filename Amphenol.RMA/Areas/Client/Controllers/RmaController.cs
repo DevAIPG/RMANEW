@@ -4046,17 +4046,15 @@ namespace Amphenol.RMA.Controllers
                     tracking = result
                 });
             }
-            catch (HttpRequestException ex)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Shipment tracking lookup failed for RMA request {RequestId}.", requestId);
                 return StatusCode(StatusCodes.Status502BadGateway,
-                    new { message = "The carrier could not return tracking information right now. Please try again." });
-            }
-            catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
-            {
-                _logger.LogWarning(ex, "Shipment tracking lookup timed out for RMA request {RequestId}.", requestId);
-                return StatusCode(StatusCodes.Status504GatewayTimeout,
-                    new { message = "The carrier tracking request timed out. Please try again." });
+                    new { message = "Tracking is not available at the moment." });
             }
         }
 

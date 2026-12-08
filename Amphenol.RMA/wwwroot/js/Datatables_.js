@@ -4829,7 +4829,7 @@ function loadShipmentTracking(requestId, trackingNumber, panel, carrierLabel) {
             panel.attr('aria-busy', 'false').empty().append(header);
         })
         .fail(function (xhr) {
-            showShipmentTrackingMessage(panel, xhr.responseJSON?.message || 'Unable to load carrier tracking updates.', true);
+            showShipmentTrackingMessage(panel, xhr.responseJSON?.message || 'Tracking is not available at the moment.', true);
         });
 }
 
