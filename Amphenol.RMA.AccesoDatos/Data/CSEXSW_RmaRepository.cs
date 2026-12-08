@@ -239,8 +239,13 @@ namespace Amphenol.RMA.AccesoDatos.Data
                 var receivedLinesLookup = _500Db.OERDTFIL_SQL
                     .AsNoTracking()
                     .Where(x => rmaNumbers.Contains(x.rma_no.Trim()))
+                    .Select(x => new
+                    {
+                        RmaNo = x.rma_no.Trim(),
+                        x.RmaQtyRtnActual
+                    })
                     .ToList()
-                    .GroupBy(x => x.rma_no.Trim())
+                    .GroupBy(x => x.RmaNo)
                     .ToDictionary(g => g.Key, g => g.ToList());
 
                 //-----------------------------------------
